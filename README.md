@@ -125,7 +125,7 @@ The first build downloads PocketBase 0.40.6 and takes a minute. It should finish
 Now create the dashboard admin (a PocketBase "superuser"). Do this right away: until a superuser exists, the setup link in the container log lets whoever opens it create one.
 
 ```bash
-cd /DATA/AppData/car-tracker/repo && sudo docker compose exec car-tracker /pb/pocketbase superuser upsert admin@example.com 'use-a-long-unique-password'
+cd /DATA/AppData/car-tracker/repo && sudo DOCKER_CONFIG=/DATA/.docker docker compose exec car-tracker /pb/pocketbase superuser upsert admin@example.com 'use-a-long-unique-password'
 ```
 
 Check it from a computer on your LAN: `http://192.168.1.50:8095` should show the Car Tracker sign-in screen, and `http://192.168.1.50:8095/_/` the PocketBase dashboard.

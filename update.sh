@@ -16,6 +16,12 @@ if [ ! -d "$DATA_DIR" ]; then
   exit 1
 fi
 
+# ZimaOS keeps /root read-only, so "sudo docker compose build" can't create
+# /root/.docker. Use ZimaOS's writable Docker config folder instead.
+if [ -z "${DOCKER_CONFIG:-}" ] && [ -d /DATA/.docker ]; then
+  export DOCKER_CONFIG=/DATA/.docker
+fi
+
 # Use the host's git if there is one, otherwise run git in a container.
 if command -v git >/dev/null 2>&1; then
   # safe.directory: allow running as root (sudo) on a checkout owned by your user
