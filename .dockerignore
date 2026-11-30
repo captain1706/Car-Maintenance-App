@@ -1,0 +1,11 @@
+.git
+.github
+docs
+README.md
+update.sh
+docker-compose.yml
+Dockerfile
+pb_data
+**/.DS_Store
+*.json.bak
+car-maintenance-backup-*.json

@@ -1,0 +1,8 @@
+# PocketBase data never belongs in git (in production it lives in /DATA/AppData/car-tracker/pb_data)
+pb_data/
+# Local overrides (port, timezone)
+.env
+# Backups contain receipts and personal records
+car-maintenance-backup-*.json
+*.zip
+.DS_Store
