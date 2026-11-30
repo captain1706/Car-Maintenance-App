@@ -286,3 +286,6 @@ button.logit{font-size:13px;font-weight:600;background:var(--tint);border:none;c
 @media (min-width:960px) and (max-width:1180px){
   #tab-backup:not(.hidden){grid-template-columns:minmax(0,1fr);}
 }
+@media (min-width:960px){
+  .tl-group .mm-photos.n1 .tile{aspect-ratio:16/9;}
+}
