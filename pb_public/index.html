@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var p=localStorage.getItem('car_tracker_theme')||'auto';var d=p==='dark'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}</script>
+<title>Car Maintenance Tracker</title>
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<meta name="theme-color" content="#1B4D3E" id="themeColor">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="hrow">
+      <div>
+        <div class="hcar" id="hCar">Jetta SE 1.5T</div>
+        <div class="hsub" id="subtitle">Loading...</div>
+      </div>
+      <div class="hbtns">
+        <button class="iconbtn sync" id="syncBtn" aria-label="Sync now" data-s="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg><span class="sdot"></span></button>
+        <button class="iconbtn" id="themeBtn" aria-label="Switch light and dark mode"></button>
+      </div>
+    </div>
+    <div class="switch" id="carSwitch">
+      <button data-car="jetta">Jetta</button>
+      <button data-car="rav4">RAV4 Hybrid</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="tab-dashboard">
+    <div class="dcol">
+      <div class="hero" id="hero"></div>
+      <div class="card">
+        <h2>Update odometer</h2>
+        <div class="row2">
+          <div>
+            <label for="curMileage">Miles</label>
+            <input type="number" id="curMileage" inputmode="numeric" placeholder="e.g. 24500">
+          </div>
+          <div>
+            <label for="curDate">As of</label>
+            <input type="date" id="curDate">
+          </div>
+        </div>
+        <button class="primary" id="saveStatus">Save odometer</button>
+      </div>
+      <div id="odoHint" class="hint hidden">Enter your odometer reading to switch on mileage-based due dates. Until then, only time-based due dates are checked.</div>
+    </div>
+    <div class="dcol">
+      <div class="card">
+        <h2>Summary</h2>
+        <div class="summary-grid" id="summaryGrid"></div>
+      </div>
+      <div class="card">
+        <h2>Needs attention</h2>
+        <div id="attentionList"></div>
+      </div>
+      <div class="card">
+        <h2>Notes and specs</h2>
+        <textarea id="carNotes" rows="8"></textarea>
+        <button class="secondary" id="saveNotes">Save notes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section id="tab-schedule" class="hidden">
+    <div id="scheduleNote" class="hint hidden"></div>
+    <div class="pillbar" id="filterBar"></div>
+    <div id="scheduleList"></div>
+  </section>
+
+  <!-- LOG -->
+  <section id="tab-log" class="hidden">
+    <div class="card">
+      <h2 id="logFormTitle">Add a service entry</h2>
+      <label for="logDate">Date</label>
+      <input type="date" id="logDate">
+      <label for="logItem">Item</label>
+      <select id="logItem"></select>
+      <input type="text" id="logCustom" class="hidden" placeholder="Describe the service (e.g. Alignment, Tire replacement)">
+      <div class="row2">
+        <div>
+          <label for="logMileage">Mileage (optional)</label>
+          <input type="number" id="logMileage" inputmode="numeric">
+        </div>
+        <div>
+          <label for="logCost">Service / labor cost ($)</label>
+          <input type="number" id="logCost" step="0.01" inputmode="decimal">
+        </div>
+      </div>
+      <label for="logType">DIY or shop</label>
+      <select id="logType"><option>DIY</option><option>Shop</option></select>
+      <div class="subhead">Parts and supplies you bought</div>
+      <div id="partsList"></div>
+      <button class="secondary" id="addPart" type="button">Add a part</button>
+      <div class="totalline" id="entryTotal"></div>
+      <div class="subhead">Receipts and photos</div>
+      <div class="chips" id="fileChips"></div>
+      <input type="file" id="fileInput" accept="image/*,application/pdf" multiple class="hidden">
+      <button class="secondary" id="pickFiles" type="button">Attach a receipt or photo</button>
+      <label for="logNotes">Notes</label>
+      <textarea id="logNotes" rows="2"></textarea>
+      <button class="primary" id="addLog">Add entry</button>
+      <button class="secondary hidden" id="cancelEdit">Cancel edit</button>
+    </div>
+    <div class="card">
+      <h2>History</h2>
+      <div id="logHistory"></div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section id="tab-timeline" class="hidden">
+    <div class="pillbar" id="tlViewPills">
+      <button class="pill" data-v="moments">Moments</button>
+      <button class="pill" data-v="photos">Photos</button>
+    </div>
+    <div class="pillbar" id="tlCarPills">
+      <button class="pill" data-v="all">Both cars</button>
+      <button class="pill" data-v="jetta">Jetta</button>
+      <button class="pill" data-v="rav4">RAV4</button>
+      <button class="pill" id="tlFilesPill">With photos</button>
+    </div>
+    <div id="tlList"></div>
+  </section>
+
+  <!-- COSTS -->
+  <section id="tab-costs" class="hidden">
+    <div class="card">
+      <h2>Spending</h2>
+      <div class="pillbar" id="costCarPills">
+        <button class="pill" data-v="all">Both cars</button>
+        <button class="pill" data-v="jetta">Jetta</button>
+        <button class="pill" data-v="rav4">RAV4</button>
+      </div>
+      <div class="pillbar" id="costViewPills">
+        <button class="pill" data-v="month">Monthly</button>
+        <button class="pill" data-v="year">Yearly</button>
+      </div>
+      <div class="summary-grid3" id="costSummary"></div>
+    </div>
+    <div class="card">
+      <h2 id="costListTitle">By month</h2>
+      <div id="costList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-backup" class="hidden">
+    <div class="card">
+      <h2>Sync and account</h2>
+      <div class="syncline" id="syncLine" data-s="ok"><i></i><span id="syncText">Checking...</span></div>
+      <p id="accountText"></p>
+      <button class="secondary" id="syncNow">Sync now</button>
+      <button class="secondary" id="logoutBtn">Sign out of this device</button>
+    </div>
+    <div class="card">
+      <h2>Appearance</h2>
+      <div class="pillbar" id="themePills">
+        <button class="pill" data-v="auto">Match device</button>
+        <button class="pill" data-v="light">Light</button>
+        <button class="pill" data-v="dark">Dark (OLED black)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Download a copy</h2>
+      <p>Your data lives on your home server and syncs to every device you sign in on. You can still download a copy, including receipts, in the same backup format as before.</p>
+      <button class="primary" id="exportJson">Download backup (.json)</button>
+      <button class="secondary" id="exportCsv">Download spreadsheet (.csv)</button>
+      <p id="lastBackup" style="margin-top:6px;"></p>
+    </div>
+    <div class="card">
+      <h2>Import a backup</h2>
+      <p>Moving from the old on-phone version? Choose the backup file you downloaded from it. This replaces everything on the server, for both cars and for everyone signed in. You only need to do this once.</p>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <div id="importProgress" class="hidden"><p id="importText" style="margin:0 0 6px;"></p><div class="progress"><i id="importBar"></i></div></div>
+    </div>
+    <p class="small" id="footer" style="text-align:center;"></p>
+  </section>
+</main>
+
+<nav id="bnav">
+  <div class="brand"><img src="icon-192.png" alt="">Car Tracker</div>
+  <button class="tab-btn active" data-tab="dashboard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</button>
+  <button class="tab-btn" data-tab="schedule"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M9 16l2 2 4-4"/></svg></span>Schedule</button>
+  <button class="tab-btn" data-tab="log"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Log</button>
+  <button class="tab-btn" data-tab="timeline"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg></span>Timeline</button>
+  <button class="tab-btn" data-tab="costs"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></span>Costs</button>
+  <button class="tab-btn" data-tab="backup"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</button>
+  <div class="navfoot" id="navFoot"></div>
+</nav>
+
+<div id="toast"></div>
+<div id="lb" class="hidden" role="dialog" aria-modal="true">
+  <div class="lbtop">
+    <button class="lbbtn" id="lbClose" aria-label="Close">Close</button>
+    <div class="lbcap"><div id="lbName"></div><div id="lbSub"></div></div>
+    <a class="lbbtn" id="lbDl" href="#">Save</a>
+  </div>
+  <div id="lbBody"></div>
+  <button class="lbnav prev" id="lbPrev" aria-label="Previous photo">&#8249;</button>
+  <button class="lbnav next" id="lbNext" aria-label="Next photo">&#8250;</button>
+</div>
+
+
+<div id="login" class="hidden">
+  <form class="card" id="loginForm" autocomplete="on">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Car Tracker</h1>
+    <p class="sub">Sign in to sync your cars.</p>
+    <label for="loginEmail">Email</label>
+    <input type="email" id="loginEmail" autocomplete="username" required>
+    <label for="loginPassword">Password</label>
+    <input type="password" id="loginPassword" autocomplete="current-password" required>
+    <div id="loginErr" role="alert"></div>
+    <button class="primary" type="submit" id="loginBtn">Sign in</button>
+  </form>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

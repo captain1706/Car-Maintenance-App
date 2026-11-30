@@ -1,0 +1,27 @@
+# Car Tracker on the homelab.
+#   First start / updates:  ./update.sh   (or: docker compose up -d --build)
+# The image is built here from the Dockerfile; nothing is pulled from a registry
+# except the Alpine base image and the pinned PocketBase release.
+name: car-tracker
+
+services:
+  car-tracker:
+    build:
+      context: .
+      args:
+        PB_VERSION: "0.40.6"
+    image: car-tracker:local
+    container_name: car-tracker
+    restart: unless-stopped
+    ports:
+      # http://<homelab LAN IP>:8095  (cloudflared points here)
+      - "${CAR_TRACKER_PORT:-8095}:8090"
+    volumes:
+      # Database and uploaded receipts. Lives OUTSIDE the git checkout so
+      # `git pull` can never touch it. Must be owned by uid 1000 (see README).
+      - /DATA/AppData/car-tracker/pb_data:/pb/pb_data
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
