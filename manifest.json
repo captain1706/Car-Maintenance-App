@@ -1,14 +1,16 @@
 {
-  "name": "Jetta Maintenance Tracker",
-  "short_name": "Jetta Tracker",
-  "description": "2022 VW Jetta SE 1.5T maintenance schedule and service log",
-  "start_url": "./index.html",
+  "name": "Car Maintenance Tracker",
+  "short_name": "Car Tracker",
+  "description": "Maintenance schedule and service log for a Jetta and a RAV4 Hybrid",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#F4F6FA",
-  "theme_color": "#1F3864",
+  "theme_color": "#1B4D3E",
   "orientation": "portrait",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

@@ -3,34 +3,41 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jetta Maintenance Tracker</title>
+<title>Car Maintenance Tracker</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1F3864">
+<meta name="theme-color" content="#1B4D3E" id="themeColor">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
-    --navy:#1F3864; --navy-light:#2E4E8F; --red:#FFC7CE; --red-text:#9C0006;
+    --navy:#1B4D3E; --navy-light:#2B6B58; --hbg:#1B4D3E; --hon:#ffffff; --hsw:rgba(255,255,255,.15); --red:#FFC7CE; --red-text:#9C0006;
     --yellow:#FFEB9C; --yellow-text:#9C6500; --green:#C6EFCE; --green-text:#006100;
     --grey:#E0E0E0; --grey-text:#595959; --bg:#F4F6FA;
   }
   *{box-sizing:border-box;}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#222;}
-  header{background:var(--navy);color:#fff;padding:16px 16px 0 16px;position:sticky;top:0;z-index:10;}
-  header h1{margin:0 0 4px 0;font-size:18px;}
-  header p{margin:0 0 12px 0;font-size:12px;color:#cdd6e8;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#222;}
+  header{background:var(--hbg);color:var(--hon);padding:12px 16px 0 16px;position:sticky;top:0;z-index:10;}
+  header h1{margin:0 0 8px 0;font-size:17px;}
+  .switch{display:flex;background:var(--hsw);border-radius:10px;padding:3px;margin-bottom:8px;}
+  .switch button{flex:1;border:none;background:transparent;color:var(--hon);opacity:.85;padding:8px 4px;font-size:14px;border-radius:8px;cursor:pointer;}
+  .switch button.active{background:#fff;color:var(--navy);font-weight:700;opacity:1;}
+  header p{margin:0 0 8px 0;font-size:12px;color:var(--hon);opacity:.85;}
   nav{display:flex;gap:4px;}
-  nav button{flex:1;background:transparent;border:none;color:#cdd6e8;padding:10px 4px;font-size:13px;
+  nav button{flex:1;background:transparent;border:none;color:var(--hon);opacity:.75;padding:10px 0;font-size:12.5px;
     border-bottom:3px solid transparent;cursor:pointer;}
-  nav button.active{color:#fff;border-bottom:3px solid #fff;font-weight:600;}
-  main{padding:14px;padding-bottom:60px;max-width:640px;margin:0 auto;}
+  nav button.active{opacity:1;border-bottom:3px solid var(--hon);font-weight:600;}
+  main{padding:14px;padding-bottom:70px;max-width:640px;margin:0 auto;}
   .card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
   .card h2{font-size:14px;margin:0 0 10px 0;color:var(--navy);}
+  .card p{font-size:13px;color:#555;margin:0 0 10px 0;line-height:1.45;}
   label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:4px;}
-  input,select,textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:6px;font-size:14px;margin-bottom:10px;font-family:inherit;}
+  input,select,textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:6px;font-size:14px;margin-bottom:10px;font-family:inherit;background:#fff;}
+  textarea{line-height:1.4;}
   .row2{display:flex;gap:10px;}
   .row2>div{flex:1;}
-  button.primary{background:var(--navy);color:#fff;border:none;padding:10px 14px;border-radius:6px;font-size:14px;cursor:pointer;width:100%;}
+  button.primary{background:var(--navy);color:#fff;border:none;padding:11px 14px;border-radius:6px;font-size:14px;cursor:pointer;width:100%;margin-bottom:8px;}
   button.primary:active{background:var(--navy-light);}
+  button.secondary{background:#fff;color:var(--navy);border:1px solid var(--navy);padding:10px 14px;border-radius:6px;font-size:14px;cursor:pointer;width:100%;margin-bottom:8px;}
   .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .summary-tile{border-radius:8px;padding:10px;text-align:center;}
   .summary-tile .n{font-size:22px;font-weight:700;}
@@ -43,30 +50,75 @@
   .item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
   .item .name{font-weight:600;font-size:13.5px;}
   .item .meta{font-size:11px;color:#777;margin-top:2px;}
+  .item .note{font-size:11px;color:#888;margin-top:4px;}
   .badge{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;}
   .badge-red{background:var(--red);color:var(--red-text);}
   .badge-yellow{background:var(--yellow);color:var(--yellow-text);}
   .badge-green{background:var(--green);color:var(--green-text);}
   .badge-grey{background:var(--grey);color:var(--grey-text);}
   .item .due{font-size:11.5px;color:#555;margin-top:6px;}
-  .diy{display:inline-block;font-size:10px;background:#EEF1FA;color:var(--navy);padding:2px 6px;border-radius:4px;margin-top:4px;}
-  .log-entry{border-bottom:1px solid #eee;padding:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;}
-  .log-entry .del{color:#c00;font-size:12px;background:none;border:none;cursor:pointer;}
-  .filter-bar{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;}
+  .item .actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px;}
+  .diy{display:inline-block;font-size:10px;background:#EEF1FA;color:var(--navy);padding:2px 6px;border-radius:4px;}
+  button.logit{font-size:12px;background:none;border:1px solid var(--navy);color:var(--navy);border-radius:6px;padding:5px 10px;cursor:pointer;}
+  .log-entry{border-bottom:1px solid #eee;padding:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .log-entry .btns{display:flex;gap:10px;white-space:nowrap;}
+  .log-entry .btns button{font-size:12px;background:none;border:none;cursor:pointer;padding:4px;}
+  .log-entry .del{color:#c00;}
+  .log-entry .edit{color:var(--navy);}
+  .filter-bar{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:4px;}
   .filter-bar button{white-space:nowrap;font-size:11.5px;padding:6px 10px;border-radius:20px;border:1px solid #ccc;background:#fff;cursor:pointer;}
   .filter-bar button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
-  .hidden{display:none;}
-  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;font-size:10px;color:#999;text-align:center;padding:6px;}
+  .hint{background:#FFF8E1;border:1px solid #F0DFA0;color:#6b5400;border-radius:8px;padding:10px;font-size:12.5px;margin-bottom:12px;line-height:1.4;}
+  a{color:var(--navy);}
+  .hidden{display:none !important;}
+  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;font-size:10.5px;color:#888;text-align:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));}
+  #toast{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:9px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90%;text-align:center;}
+  #toast.show{opacity:.95;}
+
+  .subhead{font-size:12px;font-weight:700;color:var(--navy);margin:8px 0 6px;}
+  .part{border:1px solid #e5e5e5;border-radius:8px;padding:8px;margin-bottom:8px;background:#fafbfd;}
+  .part input{margin-bottom:6px;}
+  .part .prow{align-items:flex-end;}
+  .part .prow>div:last-child{flex:0 0 auto;}
+  .part button.p-rm{background:none;border:1px solid #d99;color:#c00;border-radius:6px;padding:9px 10px;font-size:12px;cursor:pointer;margin-bottom:6px;}
+  .totalline{font-size:13px;font-weight:600;margin:4px 0 12px;color:#333;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;}
+  .chip{font-size:12px;border:1px solid #ccd;background:#f4f6fa;border-radius:16px;padding:5px 10px;cursor:pointer;color:#223;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-family:inherit;}
+  .chip .f-rm{border:none;background:none;color:#c00;margin-left:4px;cursor:pointer;font-size:13px;padding:0 2px;}
+  .summary-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+  .tile-neutral{background:#EEF1F5;color:var(--navy);}
+  .summary-grid3 .n{font-size:16px;}
+  .small{font-size:11px;color:#777;}
+  .crow{border-bottom:1px solid #eee;padding:10px 0;cursor:pointer;}
+  .crow .ctop{display:flex;justify-content:space-between;font-size:14px;font-weight:600;}
+  .bar{height:6px;background:#E6EAF1;border-radius:3px;margin:6px 0;}
+  .bar>i{display:block;height:100%;background:var(--navy);border-radius:3px;}
+  .clines{margin-top:6px;font-size:12px;color:#444;}
+  .clines div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed #e5e5e5;}
+  #lb{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:100;display:flex;flex-direction:column;}
+  .lbbar{display:flex;gap:12px;align-items:center;padding:12px 14px;color:#fff;font-size:13px;}
+  .lbbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lbbar a,.lbbar button{color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:6px;padding:7px 12px;font-size:13px;text-decoration:none;cursor:pointer;}
+  #lbBody{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:8px;}
+  #lbBody img{max-width:100%;max-height:100%;}
+  .pdfbox{color:#fff;text-align:center;font-size:15px;line-height:2;}
+  .pdfbox a{display:inline-block;margin-top:8px;background:#fff;color:#222;padding:10px 18px;border-radius:8px;text-decoration:none;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🚗 2022 Jetta SE 1.5T Tracker</h1>
+  <h1>🚗 Car Maintenance Tracker</h1>
+  <div class="switch" id="carSwitch">
+    <button data-car="jetta">Jetta</button>
+    <button data-car="rav4">RAV4 Hybrid</button>
+  </div>
   <p id="subtitle">Loading...</p>
   <nav>
     <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
     <button class="tab-btn" data-tab="schedule">Schedule</button>
     <button class="tab-btn" data-tab="log">Log</button>
+    <button class="tab-btn" data-tab="costs">Costs</button>
+    <button class="tab-btn" data-tab="backup">Backup</button>
   </nav>
 </header>
 
@@ -78,7 +130,7 @@
       <div class="row2">
         <div>
           <label>Odometer (mi)</label>
-          <input type="number" id="curMileage">
+          <input type="number" id="curMileage" inputmode="numeric" placeholder="e.g. 24500">
         </div>
         <div>
           <label>As of date</label>
@@ -87,6 +139,7 @@
       </div>
       <button class="primary" id="saveStatus">Save</button>
     </div>
+    <div id="odoHint" class="hint hidden">Enter the odometer reading above to switch on mileage-based due dates. Until then, only the time-based due dates are checked.</div>
     <div class="card">
       <h2>Summary</h2>
       <div class="summary-grid" id="summaryGrid"></div>
@@ -95,10 +148,16 @@
       <h2>Needs attention</h2>
       <div id="attentionList"></div>
     </div>
+    <div class="card">
+      <h2>Notes &amp; specs</h2>
+      <textarea id="carNotes" rows="8"></textarea>
+      <button class="secondary" id="saveNotes">Save notes</button>
+    </div>
   </section>
 
   <!-- SCHEDULE -->
   <section id="tab-schedule" class="hidden">
+    <div id="scheduleNote" class="hint hidden"></div>
     <div class="filter-bar" id="filterBar"></div>
     <div id="scheduleList"></div>
   </section>
@@ -106,153 +165,293 @@
   <!-- LOG -->
   <section id="tab-log" class="hidden">
     <div class="card">
-      <h2>Add a service entry</h2>
+      <h2 id="logFormTitle">Add a service entry</h2>
       <label>Date</label>
       <input type="date" id="logDate">
       <label>Item</label>
       <select id="logItem"></select>
+      <input type="text" id="logCustom" class="hidden" placeholder="Describe the service (e.g. Alignment, Tire replacement)">
       <div class="row2">
         <div>
-          <label>Mileage</label>
-          <input type="number" id="logMileage">
+          <label>Mileage (optional)</label>
+          <input type="number" id="logMileage" inputmode="numeric">
         </div>
         <div>
-          <label>Cost ($)</label>
-          <input type="number" id="logCost" step="0.01">
+          <label>Service / labor cost ($)</label>
+          <input type="number" id="logCost" step="0.01" inputmode="decimal">
         </div>
       </div>
       <label>DIY or Shop</label>
       <select id="logType"><option>DIY</option><option>Shop</option></select>
+      <div class="subhead">Parts &amp; supplies you bought</div>
+      <div id="partsList"></div>
+      <button class="secondary" id="addPart" type="button">+ Add a part (oil, filter, washer...)</button>
+      <div class="totalline" id="entryTotal"></div>
+      <div class="subhead">Receipts &amp; photos</div>
+      <div class="chips" id="fileChips"></div>
+      <input type="file" id="fileInput" accept="image/*,application/pdf" multiple class="hidden">
+      <button class="secondary" id="pickFiles" type="button">📎 Attach receipt (photo or PDF)</button>
       <label>Notes</label>
       <textarea id="logNotes" rows="2"></textarea>
       <button class="primary" id="addLog">Add entry</button>
+      <button class="secondary hidden" id="cancelEdit">Cancel edit</button>
     </div>
     <div class="card">
       <h2>History</h2>
       <div id="logHistory"></div>
     </div>
   </section>
+
+  <!-- COSTS -->
+  <section id="tab-costs" class="hidden">
+    <div class="card">
+      <h2>Spending</h2>
+      <div class="row2">
+        <div>
+          <label>Car</label>
+          <select id="costCar"><option value="all">Both cars</option><option value="jetta">Jetta</option><option value="rav4">RAV4 Hybrid</option></select>
+        </div>
+        <div>
+          <label>View</label>
+          <select id="costViewSel"><option value="month">Monthly</option><option value="year">Yearly</option></select>
+        </div>
+      </div>
+      <div class="summary-grid3" id="costSummary"></div>
+    </div>
+    <div class="card">
+      <h2 id="costListTitle">By month</h2>
+      <div id="costList"></div>
+    </div>
+  </section>
+
+  <!-- BACKUP -->
+  <section id="tab-backup" class="hidden">
+    <div class="card">
+      <h2>Back up your data</h2>
+      <p>Everything you enter, including receipt photos, is saved only in this browser on this phone. Clearing Chrome's site data or uninstalling would erase it, so download a backup after you log something. The backup covers both cars and includes your receipts, so the file can be several MB.</p>
+      <button class="primary" id="exportJson">Download backup (.json)</button>
+      <button class="secondary" id="exportCsv">Download spreadsheet (.csv)</button>
+      <p id="lastBackup" style="margin-top:6px;"></p>
+    </div>
+    <div class="card">
+      <h2>Restore from a backup</h2>
+      <p>Choose a backup file you downloaded earlier. This replaces everything currently in the app, for both cars.</p>
+      <input type="file" id="importFile" accept=".json,application/json">
+    </div>
+  </section>
 </main>
 
-<footer>Data stored only on this device (localStorage).</footer>
+<footer id="footer">Data stored only on this device.</footer>
+<div id="toast"></div>
+<div id="lb" class="hidden">
+  <div class="lbbar"><span id="lbName"></span><a id="lbDl" href="#">Save</a><button id="lbClose">Close</button></div>
+  <div id="lbBody"></div>
+</div>
 
 <script>
-/* ---------------- DATA MODEL ---------------- */
-const ITEMS = [
- {name:"Engine Oil & Filter Change", cat:"Engine", mi:10000, mo:12, who:"DIY", note:"VW 508 00 spec, 0W-20."},
- {name:"Tire Rotation", cat:"Tires", mi:10000, mo:12, who:"DIY", note:"Pair with oil change."},
- {name:"Brake Pad & Rotor Inspection", cat:"Brakes", mi:10000, mo:12, who:"DIY", note:"Visual through wheel spokes."},
- {name:"Wiper Blade Replacement", cat:"Exterior", mi:null, mo:12, who:"DIY", note:"As-needed, annual default."},
- {name:"Battery Load Test", cat:"Electrical", mi:20000, mo:24, who:"DIY", note:"Free at most auto parts stores."},
- {name:"Cabin / Pollen Filter Replacement", cat:"Filters", mi:20000, mo:24, who:"DIY", note:"Behind glovebox."},
- {name:"Coolant Level & Condition Check", cat:"Fluids", mi:20000, mo:24, who:"DIY", note:"Visual check."},
- {name:"Tire Pressure Sensor (TPMS) & Balance Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Needs shop equipment."},
- {name:"Sunroof Function Check & Track Lubrication", cat:"Sunroof", mi:null, mo:12, who:"DIY", note:"VW-approved rail lube."},
- {name:"Sunroof Drain Tube Clearing", cat:"Sunroof", mi:null, mo:6, who:"DIY", note:"Clear all 4 corner drains."},
- {name:"Engine Air Filter Replacement", cat:"Filters", mi:60000, mo:72, who:"DIY", note:"VW's official long interval."},
- {name:"Accessory/Serpentine Belt Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Condition-based replacement."},
- {name:"PCV & EVAP Line Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Part of standard visit."},
- {name:"Spark Plug Replacement", cat:"Engine", mi:40000, mo:48, who:"Shop", note:"Tight turbo access & torque spec."},
- {name:"Brake Fluid Flush", cat:"Brakes", mi:null, mo:24, who:"Shop", note:"First due at 3yr, then every 2yr."},
- {name:"Transmission Fluid Service (preventive)", cat:"Drivetrain", mi:60000, mo:72, who:"Shop", note:"Preventive, long-term ownership."},
- {name:"Suspension & Steering Inspection", cat:"Suspension", mi:60000, mo:72, who:"Shop", note:"Ball joints, tie rods, bushings."},
- {name:"Wheel Alignment Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Also after any pulling/uneven wear."},
- {name:"Intake Valve Carbon Buildup Check (borescope)", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"DI engine, diagnostic only."},
- {name:"Timing Chain Noise Check", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"Lifetime chain, listen for rattle."},
-];
-
-const SEED_LOG = [
- {date:"2023-05-15", item:"Engine Oil & Filter Change", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1, verify against paperwork"},
- {date:"2023-05-15", item:"Tire Rotation", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
- {date:"2023-05-15", item:"Brake Pad & Rotor Inspection", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
- {date:"2023-05-15", item:"Wiper Blade Replacement", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
- {date:"2023-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
- {date:"2024-05-15", item:"Engine Oil & Filter Change", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Tire Rotation", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Brake Pad & Rotor Inspection", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Wiper Blade Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Battery Load Test", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Cabin / Pollen Filter Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Coolant Level & Condition Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Tire Pressure Sensor (TPMS) & Balance Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
- {date:"2024-05-15", item:"Wheel Alignment Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
-];
-
-/* ---------------- STORAGE ---------------- */
-function loadLog(){
-  const raw = localStorage.getItem("jetta_log");
-  if(raw) return JSON.parse(raw);
-  localStorage.setItem("jetta_log", JSON.stringify(SEED_LOG));
-  return SEED_LOG.slice();
+/* ================= HELPERS ================= */
+function pad(n){ return String(n).padStart(2,"0"); }
+function localISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function todayISO(){ return localISO(new Date()); }
+// Parse YYYY-MM-DD as a LOCAL date (new Date("YYYY-MM-DD") is UTC and can show the previous day)
+function parseDate(s){ const p = String(s).split("-").map(Number); return new Date(p[0], (p[1]||1)-1, p[2]||1); }
+function addMonths(d, m){ const nd = new Date(d.getTime()); nd.setMonth(nd.getMonth()+m); return nd; }
+function fmtDate(d){ return d ? d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : "—"; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hasNum(v){ return v!==null && v!==undefined && v!=="" && !isNaN(Number(v)); }
+function fmtMi(v){ return Number(v).toLocaleString(); }
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
 }
-function saveLog(log){ localStorage.setItem("jetta_log", JSON.stringify(log)); }
-function loadStatus(){
-  const raw = localStorage.getItem("jetta_status");
-  if(raw) return JSON.parse(raw);
-  const d = {mileage:24000, date: new Date().toISOString().slice(0,10)};
-  localStorage.setItem("jetta_status", JSON.stringify(d));
+
+/* ================= CAR DATA ================= */
+const CARS = {
+  jetta: {
+    name: "2022 VW Jetta SE 1.5T",
+    color: "#1B4D3E", colorLight: "#2B6B58", hbg: "#1B4D3E", hon: "#ffffff", hsw: "rgba(255,255,255,.15)",
+    defaultMiles: 24000,
+    note: "",
+    link: null,
+    items: [
+      {name:"Engine Oil & Filter Change", cat:"Engine", mi:10000, mo:6, who:"DIY", note:"VW 508 00, 0W-20. VW says 12 mo / 10,000 mi; set to 6 mo to match your FCP Euro kit plan."},
+      {name:"Tire Rotation", cat:"Tires", mi:10000, mo:12, who:"DIY", note:"Pair with oil change."},
+      {name:"Brake Pad & Rotor Inspection", cat:"Brakes", mi:10000, mo:12, who:"DIY", note:"Visual through wheel spokes."},
+      {name:"Wiper Blade Replacement", cat:"Exterior", mi:null, mo:12, who:"DIY", note:"As-needed, annual default."},
+      {name:"Battery Load Test", cat:"Electrical", mi:20000, mo:24, who:"DIY", note:"Free at most auto parts stores."},
+      {name:"Cabin / Pollen Filter Replacement", cat:"Filters", mi:20000, mo:24, who:"DIY", note:"Behind glovebox."},
+      {name:"Coolant Level & Condition Check", cat:"Fluids", mi:20000, mo:24, who:"DIY", note:"Visual check."},
+      {name:"Tire Pressure Sensor (TPMS) & Balance Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Needs shop equipment."},
+      {name:"Sunroof Function Check & Track Lubrication", cat:"Sunroof", mi:null, mo:12, who:"DIY", note:"VW-approved rail lube."},
+      {name:"Sunroof Drain Tube Clearing", cat:"Sunroof", mi:null, mo:6, who:"DIY", note:"Clear all 4 corner drains."},
+      {name:"Engine Air Filter Replacement", cat:"Filters", mi:60000, mo:72, who:"DIY", note:"VW's official long interval."},
+      {name:"Accessory/Serpentine Belt Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Condition-based replacement."},
+      {name:"PCV & EVAP Line Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Part of standard visit."},
+      {name:"Spark Plug Replacement", cat:"Engine", mi:40000, mo:48, who:"Shop", note:"Tight turbo access & torque spec."},
+      {name:"Brake Fluid Flush", cat:"Brakes", mi:null, mo:24, who:"Shop", note:"First due at 3yr, then every 2yr."},
+      {name:"Transmission Fluid Service (preventive)", cat:"Drivetrain", mi:60000, mo:72, who:"Shop", note:"Preventive, long-term ownership."},
+      {name:"Suspension & Steering Inspection", cat:"Suspension", mi:60000, mo:72, who:"Shop", note:"Ball joints, tie rods, bushings."},
+      {name:"Wheel Alignment Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Also after any pulling/uneven wear."},
+      {name:"Intake Valve Carbon Buildup Check (borescope)", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"DI engine, diagnostic only."},
+      {name:"Timing Chain Noise Check", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"Lifetime chain, listen for rattle."}
+    ],
+    seed: [
+      {date:"2023-05-15", item:"Engine Oil & Filter Change", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1, verify against paperwork"},
+      {date:"2023-05-15", item:"Tire Rotation", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+      {date:"2023-05-15", item:"Brake Pad & Rotor Inspection", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+      {date:"2023-05-15", item:"Wiper Blade Replacement", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+      {date:"2023-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+      {date:"2024-05-15", item:"Engine Oil & Filter Change", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Tire Rotation", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Brake Pad & Rotor Inspection", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Wiper Blade Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Battery Load Test", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Cabin / Pollen Filter Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Coolant Level & Condition Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Tire Pressure Sensor (TPMS) & Balance Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+      {date:"2024-05-15", item:"Wheel Alignment Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"}
+    ],
+    defaultNotes:
+"Oil: VW 508 00, 0W-20 (Castrol kit from FCP Euro).\n" +
+"Oil filter cap socket: 32 mm or 36 mm - measure across the flats before buying.\n" +
+"Torque (from memory, verify in manual): drain plug ~30 N·m, filter cap ~20-25 N·m, wheel bolts ~120 N·m (17 mm).\n" +
+"Years 3-4 were serviced by an independent shop (not entered here yet)."
+  },
+  rav4: {
+    name: "2022 Toyota RAV4 Hybrid XLE Premium",
+    color: "#B03060", colorLight: "#C9507C", hbg: "#F8C8D8", hon: "#4A1530", hsw: "rgba(74,21,48,.12)",
+    defaultMiles: null,
+    link: {text:"Toyota's official 2022 RAV4 Hybrid Warranty & Maintenance Guide (PDF)", href:"https://www.toyota.com/content/dam/toyota/brochures/pdf/2022/T-MMS-22RAV4HV.pdf"},
+    note: "These intervals are compiled from Toyota-style guidance and public sources, which disagree on a few items (cabin filter, spark plugs, brake fluid). Check them against the official guide:",
+    items: [
+      {name:"Engine Oil & Filter Change", cat:"Engine", mi:10000, mo:12, who:"DIY", note:"0W-16, cartridge filter. Toyota hybrid: 10,000 mi / 12 mo."},
+      {name:"Tire Rotation", cat:"Tires", mi:5000, mo:6, who:"DIY", note:"Toyota: every 5,000 mi."},
+      {name:"Brake Pad & Rotor Inspection", cat:"Brakes", mi:10000, mo:12, who:"DIY", note:"Visual. Regenerative braking = long pad life."},
+      {name:"Wiper Blade Replacement", cat:"Exterior", mi:null, mo:12, who:"DIY", note:"As-needed, annual default."},
+      {name:"Cabin Air Filter Replacement", cat:"Filters", mi:15000, mo:18, who:"DIY", note:"Sources range 10k-30k mi. Verify in guide."},
+      {name:"Engine Air Filter Replacement", cat:"Filters", mi:30000, mo:36, who:"DIY", note:"Toyota major inspection."},
+      {name:"Hybrid Battery Cooling Intake Filter Check", cat:"Filters", mi:30000, mo:36, who:"DIY", note:"A clogged filter can trigger a battery cooling warning. Check location in manual."},
+      {name:"12V Battery Test", cat:"Electrical", mi:null, mo:24, who:"DIY", note:"Free at most auto parts stores."},
+      {name:"Coolant Level Check (engine + inverter)", cat:"Fluids", mi:15000, mo:18, who:"DIY", note:"Visual. Never open reservoir caps when hot."},
+      {name:"Suspension, Steering & Exhaust Inspection", cat:"Suspension", mi:15000, mo:18, who:"Shop", note:"Toyota 15,000 mi inspection."},
+      {name:"Brake Fluid Flush", cat:"Brakes", mi:null, mo:36, who:"Shop", note:"Toyota inspects; replacing every 2-3 years is common."},
+      {name:"Transaxle (eCVT) Fluid Service", cat:"Drivetrain", mi:60000, mo:72, who:"Shop", note:"Toyota lists heavy-use only; many shops suggest 30-60k."},
+      {name:"Engine & Inverter Coolant Replacement", cat:"Fluids", mi:100000, mo:120, who:"Shop", note:"Toyota Super Long Life Coolant, first at ~100k mi."},
+      {name:"Spark Plug Replacement", cat:"Engine", mi:120000, mo:120, who:"Shop", note:"Iridium. Sources vary 60k-120k; verify."}
+    ],
+    seed: [
+      {date:"2026-11-29", item:"Engine Oil & Filter Change", mileage:"", cost:"", type:"DIY", notes:"DIY, 0W-16, cartridge filter. Add mileage and cost with Edit. Lesson: remove the oil filter first, then the drain plug (my filter fell in the oil pool and splashed oil everywhere)."}
+    ],
+    defaultNotes:
+"Oil: 0W-16, cartridge-style filter.\n" +
+"Drain plug: 14 mm. Filter cap: 64.5 mm, 14-flute.\n" +
+"Torque (from memory, verify in manual): drain plug ~37-40 N·m, wheel nuts ~103 N·m (21 mm deep socket).\n" +
+"Lesson from 11/29/2026: remove the oil filter first, then the drain plug."
+  }
+};
+
+/* ================= STORAGE ================= */
+const KEY = "car_tracker_v2";
+function freshCar(id){
+  const c = CARS[id];
+  return {
+    status: {mileage: c.defaultMiles, date: todayISO()},
+    log: c.seed.map(x=>Object.assign({}, x)),
+    notes: c.defaultNotes
+  };
+}
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && d.cars){
+        ["jetta","rav4"].forEach(id=>{ if(!d.cars[id]) d.cars[id] = freshCar(id); });
+        if(!CARS[d.active]) d.active = "jetta";
+        return d;
+      }
+    }
+  }catch(e){}
+  // First run on v2: carry over data from the old Jetta-only app if present
+  const d = {active:"jetta", lastBackup:null, cars:{jetta:freshCar("jetta"), rav4:freshCar("rav4")}};
+  try{
+    const oldLog = localStorage.getItem("jetta_log");
+    const oldStatus = localStorage.getItem("jetta_status");
+    if(oldLog) d.cars.jetta.log = JSON.parse(oldLog);
+    if(oldStatus) d.cars.jetta.status = JSON.parse(oldStatus);
+  }catch(e){}
   return d;
 }
-function saveStatus(s){ localStorage.setItem("jetta_status", JSON.stringify(s)); }
-
-let log = loadLog();
-let status = loadStatus();
-
-/* ---------------- COMPUTE ---------------- */
-function monthsBetween(a,b){ // a,b Date objects, a<=b
-  return (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()) + (b.getDate()>=a.getDate()?0:-1);
+function saveDB(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch(e){ toast("Could not save - browser storage is blocked or full"); return false; }
 }
-function addMonths(d, m){
-  const nd = new Date(d);
-  nd.setMonth(nd.getMonth()+m);
-  return nd;
-}
-function computeItem(it, curMiles, curDate){
-  const entries = log.filter(l=>l.item===it.name).sort((a,b)=> new Date(a.date)-new Date(b.date));
+
+let db = loadDB();
+saveDB();
+let currentTab = "dashboard";
+let currentFilter = "All";
+let editIdx = null;
+
+function car(){ return CARS[db.active]; }
+function cdata(){ return db.cars[db.active]; }
+
+/* ================= COMPUTE ================= */
+function compute(it, curMiles, curDate){
+  const log = cdata().log;
+  const entries = log.filter(l=>l.item===it.name)
+    .sort((a,b)=> parseDate(a.date)-parseDate(b.date) || (Number(a.mileage)||0)-(Number(b.mileage)||0));
   if(entries.length===0){
     return {lastDate:null,lastMiles:null,nextDate:null,nextMiles:null,status:"NEEDS LOG"};
   }
   const last = entries[entries.length-1];
-  const lastDate = new Date(last.date);
-  const lastMiles = Number(last.mileage);
-  const nextDate = addMonths(lastDate, it.mo);
-  const nextMiles = it.mi ? lastMiles + it.mi : null;
+  const lastDate = parseDate(last.date);
+  const lastMiles = hasNum(last.mileage) ? Number(last.mileage) : null;
+  const nextDate = it.mo ? addMonths(lastDate, it.mo) : null;
+  const nextMiles = (it.mi && lastMiles!==null) ? lastMiles + it.mi : null;
+  const haveOdo = curMiles!==null;
 
-  const overdueByDate = curDate >= nextDate;
-  const overdueByMiles = nextMiles!==null && curMiles >= nextMiles;
-  const dueSoonByDate = curDate >= addMonths(nextDate,-2);
-  const dueSoonByMiles = nextMiles!==null && curMiles >= (nextMiles-1000);
-
+  const overdue = (nextDate && curDate>=nextDate) || (nextMiles!==null && haveOdo && curMiles>=nextNum(nextMiles));
+  const soonMonths = (it.mo && it.mo>=12) ? 2 : 1;
+  const soon = (nextDate && curDate>=addMonths(nextDate,-soonMonths)) ||
+               (nextMiles!==null && haveOdo && curMiles>=nextMiles-1000);
   let s = "OK";
-  if(overdueByDate || overdueByMiles) s = "OVERDUE";
-  else if(dueSoonByDate || dueSoonByMiles) s = "DUE SOON";
-
+  if(overdue) s = "OVERDUE"; else if(soon) s = "DUE SOON";
   return {lastDate,lastMiles,nextDate,nextMiles,status:s};
 }
+function nextNum(n){ return n; }
 
-function badgeClass(s){
-  return {OVERDUE:"badge-red", "DUE SOON":"badge-yellow", OK:"badge-green", "NEEDS LOG":"badge-grey"}[s];
-}
-function tileClass(s){
-  return {OVERDUE:"tile-red", "DUE SOON":"tile-yellow", OK:"tile-green", "NEEDS LOG":"tile-grey"}[s];
-}
-function fmtDate(d){ return d? d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : "—"; }
+function badgeClass(s){ return {OVERDUE:"badge-red","DUE SOON":"badge-yellow",OK:"badge-green","NEEDS LOG":"badge-grey"}[s]; }
 
-/* ---------------- RENDER ---------------- */
+/* ================= RENDER ================= */
+function curOdo(){ const m = cdata().status.mileage; return hasNum(m) ? Number(m) : null; }
+
 function render(){
-  const curMiles = Number(status.mileage);
-  const curDate = new Date(status.date);
-  document.getElementById('curMileage').value = status.mileage;
-  document.getElementById('curDate').value = status.date;
-  document.getElementById('subtitle').textContent = `${curMiles.toLocaleString()} mi as of ${fmtDate(curDate)}`;
+  const c = car(), d = cdata();
+  document.documentElement.style.setProperty('--navy', c.color);
+  document.documentElement.style.setProperty('--navy-light', c.colorLight);
+  document.documentElement.style.setProperty('--hbg', c.hbg);
+  document.documentElement.style.setProperty('--hon', c.hon);
+  document.documentElement.style.setProperty('--hsw', c.hsw);
+  document.getElementById('themeColor').setAttribute('content', c.hbg);
+  document.querySelectorAll('#carSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.car===db.active));
 
-  const results = ITEMS.map(it=>({it, r:computeItem(it,curMiles,curDate)}));
+  const odo = curOdo();
+  const curDate = parseDate(d.status.date || todayISO());
+  document.getElementById('curMileage').value = odo===null ? "" : odo;
+  document.getElementById('curDate').value = d.status.date || todayISO();
+  document.getElementById('subtitle').textContent = c.name + " · " +
+    (odo===null ? "odometer not set" : fmtMi(odo)+" mi as of "+fmtDate(curDate));
+  document.getElementById('odoHint').classList.toggle('hidden', odo!==null);
+
+  const results = c.items.map((it,i)=>({it, i, r:compute(it, odo, curDate)}));
   const counts = {OVERDUE:0,"DUE SOON":0,OK:0,"NEEDS LOG":0};
   results.forEach(x=>counts[x.r.status]++);
 
-  const grid = document.getElementById('summaryGrid');
-  grid.innerHTML = `
+  document.getElementById('summaryGrid').innerHTML = `
     <div class="summary-tile tile-red"><div class="n">${counts.OVERDUE}</div><div class="l">Overdue</div></div>
     <div class="summary-tile tile-yellow"><div class="n">${counts["DUE SOON"]}</div><div class="l">Due Soon</div></div>
     <div class="summary-tile tile-green"><div class="n">${counts.OK}</div><div class="l">OK</div></div>
@@ -260,113 +459,513 @@ function render(){
 
   const attn = results.filter(x=>x.r.status==="OVERDUE"||x.r.status==="DUE SOON")
     .sort((a,b)=> (a.r.status==="OVERDUE"?0:1) - (b.r.status==="OVERDUE"?0:1));
-  document.getElementById('attentionList').innerHTML = attn.length? attn.map(x=>itemHTML(x.it,x.r)).join("") :
-    `<p style="font-size:13px;color:#777;">Nothing urgent right now.</p>`;
+  document.getElementById('attentionList').innerHTML = attn.length ? attn.map(x=>itemHTML(x)).join("") :
+    `<p style="font-size:13px;color:#777;margin:0;">Nothing urgent right now.</p>`;
 
-  // schedule tab
-  renderScheduleFilters(results);
-  renderScheduleList(results, currentFilter);
+  document.getElementById('carNotes').value = d.notes || "";
 
-  // log tab item select
+  // schedule
+  const sn = document.getElementById('scheduleNote');
+  if(c.note || c.link){
+    sn.innerHTML = esc(c.note) + (c.link ? ` <a href="${esc(c.link.href)}" target="_blank" rel="noopener">${esc(c.link.text)}</a>` : "");
+    sn.classList.remove('hidden');
+  } else sn.classList.add('hidden');
+  const cats = ["All", ...new Set(c.items.map(i=>i.cat))];
+  if(!cats.includes(currentFilter)) currentFilter = "All";
+  document.getElementById('filterBar').innerHTML = cats.map(x=>
+    `<button data-cat="${esc(x)}" class="${x===currentFilter?'active':''}">${esc(x)}</button>`).join("");
+  const filtered = currentFilter==="All" ? results : results.filter(x=>x.it.cat===currentFilter);
+  document.getElementById('scheduleList').innerHTML = filtered.map(x=>itemHTML(x)).join("");
+
+  // log form
   const sel = document.getElementById('logItem');
-  sel.innerHTML = ITEMS.map(it=>`<option>${it.name}</option>`).join("");
+  const prev = sel.value;
+  sel.innerHTML = c.items.map(it=>`<option>${esc(it.name)}</option>`).join("") + `<option value="__other">Other (custom)...</option>`;
+  if(prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  document.getElementById('logCustom').classList.toggle('hidden', sel.value!=="__other");
+  if(!document.getElementById('logDate').value) document.getElementById('logDate').value = todayISO();
 
   renderHistory();
+  renderCosts();
+  renderBackupInfo();
+  showTab(currentTab);
 }
 
-function itemHTML(it, r){
+function itemHTML(x){
+  const it = x.it, r = x.r;
+  let remain = "";
+  if(r.nextMiles!==null && curOdo()!==null){
+    const left = r.nextMiles - curOdo();
+    remain = left>=0 ? ` (${fmtMi(left)} mi left)` : ` (${fmtMi(-left)} mi over)`;
+  }
   return `<div class="item">
     <div class="top">
       <div>
-        <div class="name">${it.name}</div>
-        <div class="meta">${it.cat} · ${it.mi? it.mi.toLocaleString()+' mi / ' : ''}${it.mo} mo${it.mi?'':' (time only)'}</div>
+        <div class="name">${esc(it.name)}</div>
+        <div class="meta">${esc(it.cat)} · ${it.mi? fmtMi(it.mi)+' mi / ' : ''}${it.mo} mo${it.mi?'':' (time only)'}</div>
       </div>
       <span class="badge ${badgeClass(r.status)}">${r.status}</span>
     </div>
-    <div class="due">Last: ${fmtDate(r.lastDate)}${r.lastMiles?` @ ${Number(r.lastMiles).toLocaleString()} mi`:''} &nbsp;→&nbsp; Next: ${r.nextDate?fmtDate(r.nextDate):'—'}${r.nextMiles?` @ ${Number(r.nextMiles).toLocaleString()} mi`:''}</div>
-    <span class="diy">${it.who}</span>
+    <div class="due">Last: ${fmtDate(r.lastDate)}${r.lastMiles!==null?` @ ${fmtMi(r.lastMiles)} mi`:''} &nbsp;→&nbsp; Next: ${r.nextDate?fmtDate(r.nextDate):'—'}${r.nextMiles!==null?` @ ${fmtMi(r.nextMiles)} mi`:''}${remain}</div>
+    ${it.note?`<div class="note">${esc(it.note)}</div>`:''}
+    <div class="actions"><span class="diy">${esc(it.who)}</span><button class="logit" data-i="${x.i}">Log it</button></div>
   </div>`;
 }
 
-let currentFilter = "All";
-function renderScheduleFilters(results){
-  const cats = ["All", ...new Set(ITEMS.map(i=>i.cat))];
-  document.getElementById('filterBar').innerHTML = cats.map(c=>
-    `<button data-cat="${c}" class="${c===currentFilter?'active':''}">${c}</button>`).join("");
-  document.querySelectorAll('#filterBar button').forEach(b=>{
-    b.onclick=()=>{ currentFilter=b.dataset.cat; render(); };
-  });
-}
-function renderScheduleList(results){
-  const filtered = currentFilter==="All"? results : results.filter(x=>x.it.cat===currentFilter);
-  document.getElementById('scheduleList').innerHTML = filtered.map(x=>itemHTML(x.it,x.r)).join("");
-}
-
+function fileIcon(t){ return (t||"").startsWith("image/") ? "🖼" : "📄"; }
 function renderHistory(){
-  const sorted = log.slice().sort((a,b)=> new Date(b.date)-new Date(a.date));
-  document.getElementById('logHistory').innerHTML = sorted.map((l,idx)=>{
+  const log = cdata().log;
+  const sorted = log.slice().sort((a,b)=> parseDate(b.date)-parseDate(a.date));
+  document.getElementById('logHistory').innerHTML = sorted.map(l=>{
     const realIdx = log.indexOf(l);
+    const svc = Number(l.cost)||0, pt = partsTotal(l.parts), tot = svc+pt;
+    const costLine = tot>0 ? `<br><span style="color:#333;">${svc>0?'Service '+money(svc)+' · ':''}${pt>0?'Parts '+money(pt)+' · ':''}<b>Total ${money(tot)}</b></span>` : "";
+    const partsLine = (l.parts&&l.parts.length) ? `<br><span class="small">🧰 ${l.parts.map(p=>esc(p.name||'Part')+(Number(p.cost)?' '+money(p.cost):'')).join(' · ')}</span>` : "";
+    const filesLine = (l.files&&l.files.length) ? `<div class="chips">${l.files.map(f=>`<button class="chip fopen" data-fid="${esc(f.id)}">${fileIcon(f.type)} ${esc(f.name)}</button>`).join("")}</div>` : "";
     return `<div class="log-entry">
-      <div>
-        <b>${l.item}</b><br>
-        <span style="color:#777;">${fmtDate(new Date(l.date))} · ${Number(l.mileage).toLocaleString()} mi ${l.cost?('· $'+l.cost):''} · ${l.type}</span>
-        ${l.notes?`<br><span style="color:#999;font-size:11px;">${l.notes}</span>`:''}
+      <div style="min-width:0;">
+        <b>${esc(l.item)}</b><br>
+        <span style="color:#777;">${fmtDate(parseDate(l.date))}${hasNum(l.mileage)?' · '+fmtMi(l.mileage)+' mi':''} · ${esc(l.type)}</span>
+        ${costLine}${partsLine}
+        ${l.notes?`<br><span style="color:#999;font-size:11px;">${esc(l.notes)}</span>`:''}
+        ${filesLine}
       </div>
-      <button class="del" data-idx="${realIdx}">✕</button>
+      <div class="btns"><button class="edit" data-idx="${realIdx}">Edit</button><button class="del" data-idx="${realIdx}">Delete</button></div>
     </div>`;
-  }).join("") || `<p style="font-size:13px;color:#777;">No entries yet.</p>`;
-
-  document.querySelectorAll('.del').forEach(b=>{
-    b.onclick = ()=>{
-      log.splice(Number(b.dataset.idx),1);
-      saveLog(log);
-      render();
-    };
-  });
+  }).join("") || `<p style="font-size:13px;color:#777;margin:0;">No entries yet.</p>`;
 }
 
-/* ---------------- EVENTS ---------------- */
-document.querySelectorAll('.tab-btn').forEach(btn=>{
-  btn.onclick = ()=>{
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    ['dashboard','schedule','log'].forEach(t=>{
-      document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab);
+/* ================= COSTS TAB ================= */
+let costCar = "all", costView = "month";
+const costOpen = new Set();
+function renderCosts(){
+  const ids = costCar==="all" ? ["jetta","rav4"] : [costCar];
+  const lines = [];
+  ids.forEach(id=>{
+    db.cars[id].log.forEach(e=>{
+      const svc = Number(e.cost)||0;
+      if(svc>0) lines.push({date:e.date, car:id, label:e.item+" · service/labor", amt:svc, kind:"service"});
+      (e.parts||[]).forEach(pt=>{
+        const a = Number(pt.cost)||0;
+        if(a>0) lines.push({date:pt.date||e.date, car:id, label:(pt.name||"Part")+" · "+e.item, amt:a, kind:"parts"});
+      });
     });
-  };
+  });
+  const keyOf = l => costView==="year" ? l.date.slice(0,4) : l.date.slice(0,7);
+  const now = todayISO();
+  const sum = f => lines.filter(f).reduce((a,l)=>a+l.amt,0);
+  document.getElementById('costCar').value = costCar;
+  document.getElementById('costViewSel').value = costView;
+  document.getElementById('costSummary').innerHTML = `
+    <div class="summary-tile tile-neutral"><div class="n">${money(sum(l=>l.date.slice(0,7)===now.slice(0,7)))}</div><div class="l">This month</div></div>
+    <div class="summary-tile tile-neutral"><div class="n">${money(sum(l=>l.date.slice(0,4)===now.slice(0,4)))}</div><div class="l">This year</div></div>
+    <div class="summary-tile tile-neutral"><div class="n">${money(sum(()=>true))}</div><div class="l">All time</div></div>`;
+  document.getElementById('costListTitle').textContent = costView==="year" ? "By year" : "By month";
+
+  const groups = {};
+  lines.forEach(l=>{ const k = keyOf(l); (groups[k] = groups[k] || []).push(l); });
+  const keys = Object.keys(groups).sort().reverse();
+  const totals = keys.map(k=>groups[k].reduce((a,l)=>a+l.amt,0));
+  const max = Math.max(1, ...totals);
+  document.getElementById('costList').innerHTML = keys.map((k,i)=>{
+    const g = groups[k];
+    const parts = g.filter(l=>l.kind==="parts").reduce((a,l)=>a+l.amt,0);
+    const svc = totals[i]-parts;
+    const label = costView==="year" ? k : new Date(Number(k.slice(0,4)), Number(k.slice(5,7))-1, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    const open = costOpen.has(costView+k);
+    const detail = open ? `<div class="clines">${g.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>
+      `<div><span>${fmtDate(parseDate(l.date))} · ${costCar==="all"?(l.car==="jetta"?"Jetta":"RAV4")+" · ":""}${esc(l.label)}</span><span>${money(l.amt)}</span></div>`).join("")}</div>` : "";
+    return `<div class="crow" data-key="${esc(costView+k)}">
+      <div class="ctop"><span>${esc(label)}</span><span>${money(totals[i])}</span></div>
+      <div class="bar"><i style="width:${Math.max(3,Math.round(totals[i]/max*100))}%"></i></div>
+      <div class="small">Parts ${money(parts)} · Service/labor ${money(svc)} · tap for details</div>
+      ${detail}
+    </div>`;
+  }).join("") || `<p style="font-size:13px;color:#777;margin:0;">No costs yet. Add a service cost or parts to a log entry and it will show up here. Parts count in the month they were bought.</p>`;
+}
+document.getElementById('costCar').addEventListener('change', e=>{ costCar = e.target.value; renderCosts(); });
+document.getElementById('costViewSel').addEventListener('change', e=>{ costView = e.target.value; renderCosts(); });
+document.getElementById('costList').addEventListener('click', e=>{
+  const r = e.target.closest('.crow'); if(!r) return;
+  const k = r.dataset.key;
+  if(costOpen.has(k)) costOpen.delete(k); else costOpen.add(k);
+  renderCosts();
 });
 
-document.getElementById('saveStatus').onclick = ()=>{
-  status.mileage = Number(document.getElementById('curMileage').value)||0;
-  status.date = document.getElementById('curDate').value || new Date().toISOString().slice(0,10);
-  saveStatus(status);
-  render();
-};
+function renderBackupInfo(){
+  const lb = db.lastBackup;
+  document.getElementById('lastBackup').textContent = lb ? "Last backup: "+fmtDate(parseDate(lb)) : "You haven't downloaded a backup yet.";
+  document.getElementById('footer').textContent = "Data stored only on this device · " + (lb ? "last backup "+fmtDate(parseDate(lb)) : "no backup yet");
+}
 
-document.getElementById('addLog').onclick = ()=>{
-  const entry = {
-    date: document.getElementById('logDate').value || new Date().toISOString().slice(0,10),
-    item: document.getElementById('logItem').value,
-    mileage: Number(document.getElementById('logMileage').value)||0,
-    cost: document.getElementById('logCost').value,
-    type: document.getElementById('logType').value,
-    notes: document.getElementById('logNotes').value,
-  };
-  if(!entry.date || !entry.mileage){ alert("Please enter at least a date and mileage."); return; }
-  log.push(entry);
-  saveLog(log);
+function showTab(t){
+  currentTab = t;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+  ['dashboard','schedule','log','costs','backup'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('hidden', x!==t);
+  });
+}
+
+/* ================= RECEIPT STORAGE (IndexedDB) ================= */
+let idbP = null;
+function idb(){
+  if(!window.indexedDB) return Promise.reject(new Error("no idb"));
+  if(!idbP) idbP = new Promise((res,rej)=>{
+    const r = indexedDB.open("car_tracker_files",1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore("files",{keyPath:"id"});
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = ()=>rej(r.error);
+  });
+  return idbP;
+}
+function idbTx(mode, fn){
+  return idb().then(d=>new Promise((res,rej)=>{
+    const t = d.transaction("files",mode); const st = t.objectStore("files");
+    const rq = fn(st);
+    t.oncomplete = ()=>res(rq && rq.result);
+    t.onerror = ()=>rej(t.error); t.onabort = ()=>rej(t.error);
+  }));
+}
+const idbPut = rec => idbTx("readwrite", st=>st.put(rec));
+const idbGet = id => idbTx("readonly", st=>st.get(id));
+const idbDel = id => idbTx("readwrite", st=>st.delete(id));
+const idbAll = () => idbTx("readonly", st=>st.getAll());
+const idbClear = () => idbTx("readwrite", st=>st.clear());
+
+function compressImage(file, maxDim, q){
+  return new Promise(res=>{
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = ()=>{
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const sc = Math.min(1, maxDim/Math.max(w,h)); w = Math.round(w*sc); h = Math.round(h*sc);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      c.toBlob(b=>{ URL.revokeObjectURL(url); res(b || file); }, 'image/jpeg', q);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+}
+function blobToDataURL(b){ return new Promise((res,rej)=>{ const r = new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(b); }); }
+function newId(){ return "f_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* viewer */
+let lbUrl = null;
+function openBlob(name, type, blob){
+  closeLb();
+  lbUrl = URL.createObjectURL(blob);
+  document.getElementById('lbName').textContent = name;
+  const dl = document.getElementById('lbDl'); dl.href = lbUrl; dl.download = name;
+  document.getElementById('lbBody').innerHTML = (type||"").startsWith("image/")
+    ? `<img src="${lbUrl}" alt="">`
+    : `<div class="pdfbox">📄 ${esc(name)}<br><a href="${lbUrl}" target="_blank" rel="noopener">Open PDF</a></div>`;
+  document.getElementById('lb').classList.remove('hidden');
+}
+function closeLb(){
+  document.getElementById('lb').classList.add('hidden');
+  document.getElementById('lbBody').innerHTML = "";
+  if(lbUrl){ URL.revokeObjectURL(lbUrl); lbUrl = null; }
+}
+document.getElementById('lbClose').onclick = closeLb;
+async function openStored(id){
+  try{
+    const rec = await idbGet(id);
+    if(!rec){ toast("That receipt isn't on this device"); return; }
+    openBlob(rec.name, rec.type, rec.blob);
+  }catch(e){ toast("Couldn't open the receipt"); }
+}
+
+/* ================= LOG FORM ================= */
+let formParts = [], formFiles = [], removedFileIds = [];
+function money(n){ return "$"+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function partsTotal(parts){ return (parts||[]).reduce((s,p)=>s+(Number(p.cost)||0),0); }
+
+function renderParts(){
+  document.getElementById('partsList').innerHTML = formParts.map((p,i)=>`
+    <div class="part" data-p="${i}">
+      <div class="row2">
+        <div style="flex:2"><input class="p-name" type="text" placeholder="Part (e.g. Castrol 0W-20 kit)" value="${esc(p.name)}"></div>
+        <div><input class="p-cost" type="number" step="0.01" inputmode="decimal" placeholder="$" value="${esc(p.cost)}"></div>
+      </div>
+      <div class="row2 prow">
+        <div><label>Bought on (optional)</label><input class="p-date" type="date" value="${esc(p.date)}"></div>
+        <div><button class="p-rm" type="button">Remove</button></div>
+      </div>
+    </div>`).join("");
+}
+function renderChips(){
+  document.getElementById('fileChips').innerHTML = formFiles.map(f=>
+    `<span class="chip" data-fid="${esc(f.id)}"><span class="f-open">${fileIcon(f.type)} ${esc(f.name)}</span><button class="f-rm" type="button" data-fid="${esc(f.id)}">✕</button></span>`).join("");
+}
+function updateEntryTotal(){
+  const svc = Number(document.getElementById('logCost').value)||0, pt = partsTotal(formParts);
+  document.getElementById('entryTotal').textContent = (svc||pt) ? `Entry total: ${money(svc+pt)} (service ${money(svc)} + parts ${money(pt)})` : "";
+}
+function resetLogForm(){
+  editIdx = null;
+  formParts = []; formFiles = []; removedFileIds = [];
+  document.getElementById('logFormTitle').textContent = "Add a service entry";
+  document.getElementById('addLog').textContent = "Add entry";
+  document.getElementById('cancelEdit').classList.add('hidden');
+  document.getElementById('logDate').value = todayISO();
   document.getElementById('logMileage').value = "";
   document.getElementById('logCost').value = "";
   document.getElementById('logNotes').value = "";
+  document.getElementById('logCustom').value = "";
+  document.getElementById('logType').value = "DIY";
+  renderParts(); renderChips(); updateEntryTotal();
+}
+function fillLogForm(entry){
+  const sel = document.getElementById('logItem');
+  const known = [...sel.options].some(o=>o.value===entry.item);
+  sel.value = known ? entry.item : "__other";
+  document.getElementById('logCustom').value = known ? "" : entry.item;
+  document.getElementById('logCustom').classList.toggle('hidden', known);
+  document.getElementById('logDate').value = entry.date;
+  document.getElementById('logMileage').value = hasNum(entry.mileage) ? entry.mileage : "";
+  document.getElementById('logCost').value = entry.cost || "";
+  document.getElementById('logType').value = entry.type || "DIY";
+  document.getElementById('logNotes').value = entry.notes || "";
+  formParts = (entry.parts||[]).map(p=>({name:p.name||"", cost:(p.cost===undefined||p.cost===null)?"":p.cost, date:p.date||""}));
+  formFiles = (entry.files||[]).map(f=>({id:f.id, name:f.name, type:f.type, isNew:false}));
+  removedFileIds = [];
+  renderParts(); renderChips(); updateEntryTotal();
+}
+
+document.getElementById('addPart').onclick = ()=>{ formParts.push({name:"",cost:"",date:""}); renderParts(); };
+document.getElementById('partsList').addEventListener('input', e=>{
+  const box = e.target.closest('.part'); if(!box) return;
+  const p = formParts[Number(box.dataset.p)];
+  if(e.target.classList.contains('p-name')) p.name = e.target.value;
+  else if(e.target.classList.contains('p-cost')) p.cost = e.target.value;
+  else if(e.target.classList.contains('p-date')) p.date = e.target.value;
+  updateEntryTotal();
+});
+document.getElementById('partsList').addEventListener('click', e=>{
+  const b = e.target.closest('button.p-rm'); if(!b) return;
+  formParts.splice(Number(b.closest('.part').dataset.p),1);
+  renderParts(); updateEntryTotal();
+});
+document.getElementById('logCost').addEventListener('input', updateEntryTotal);
+
+document.getElementById('pickFiles').onclick = ()=>{
+  if(!window.indexedDB){ toast("This browser can't store receipts"); return; }
+  document.getElementById('fileInput').click();
+};
+document.getElementById('fileInput').addEventListener('change', async e=>{
+  const list = [...e.target.files]; e.target.value = "";
+  for(const f of list){
+    if(f.type.startsWith("image/")){
+      const blob = await compressImage(f, 1600, 0.8);
+      const name = blob.type==="image/jpeg" ? f.name.replace(/\.[^.]+$/,"")+".jpg" : f.name;
+      formFiles.push({id:newId(), name:name, type:blob.type||"image/jpeg", blob:blob, isNew:true});
+    } else if(f.type==="application/pdf"){
+      if(f.size > 10*1024*1024){ toast(f.name+" is over 10 MB"); continue; }
+      formFiles.push({id:newId(), name:f.name, type:"application/pdf", blob:f, isNew:true});
+    } else { toast("Photos or PDFs only"); }
+  }
+  renderChips();
+});
+document.getElementById('fileChips').addEventListener('click', e=>{
+  const rm = e.target.closest('button.f-rm');
+  if(rm){
+    const i = formFiles.findIndex(f=>f.id===rm.dataset.fid);
+    if(i>=0){ if(!formFiles[i].isNew) removedFileIds.push(formFiles[i].id); formFiles.splice(i,1); renderChips(); }
+    return;
+  }
+  const chip = e.target.closest('.chip'); if(!chip) return;
+  const f = formFiles.find(x=>x.id===chip.dataset.fid); if(!f) return;
+  if(f.blob) openBlob(f.name, f.type, f.blob); else openStored(f.id);
+});
+
+/* ================= EVENTS ================= */
+document.getElementById('carSwitch').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-car]'); if(!b) return;
+  db.active = b.dataset.car; saveDB();
+  currentFilter = "All"; resetLogForm(); render();
+  window.scrollTo(0,0);
+});
+document.querySelector('nav').addEventListener('click', e=>{
+  const b = e.target.closest('.tab-btn'); if(!b) return;
+  showTab(b.dataset.tab); window.scrollTo(0,0);
+});
+document.getElementById('filterBar').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-cat]'); if(!b) return;
+  currentFilter = b.dataset.cat; render();
+});
+document.body.addEventListener('click', e=>{
+  const b = e.target.closest('button.logit'); if(!b) return;
+  const it = car().items[Number(b.dataset.i)];
+  resetLogForm();
+  document.getElementById('logItem').value = it.name;
+  document.getElementById('logCustom').classList.add('hidden');
+  const odo = curOdo();
+  if(odo!==null) document.getElementById('logMileage').value = odo;
+  document.getElementById('logType').value = it.who==="Shop" ? "Shop" : "DIY";
+  showTab('log'); window.scrollTo(0,0);
+});
+document.getElementById('logItem').addEventListener('change', e=>{
+  document.getElementById('logCustom').classList.toggle('hidden', e.target.value!=="__other");
+});
+
+document.getElementById('saveStatus').onclick = ()=>{
+  const m = document.getElementById('curMileage').value;
+  const s = cdata().status;
+  s.mileage = m==="" ? null : Number(m);
+  s.date = document.getElementById('curDate').value || todayISO();
+  if(saveDB()) toast("Saved");
   render();
 };
+document.getElementById('saveNotes').onclick = ()=>{
+  cdata().notes = document.getElementById('carNotes').value;
+  if(saveDB()) toast("Notes saved");
+};
 
-render();
+document.getElementById('addLog').onclick = async ()=>{
+  const sel = document.getElementById('logItem').value;
+  const item = sel==="__other" ? document.getElementById('logCustom').value.trim() : sel;
+  const date = document.getElementById('logDate').value || todayISO();
+  const mileage = document.getElementById('logMileage').value;
+  if(!item){ toast("Describe the service first"); return; }
+  const btn = document.getElementById('addLog'); btn.disabled = true;
 
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // Save receipt files first
+  let fileFailed = false;
+  const keptFiles = [];
+  for(const f of formFiles){
+    if(f.isNew){
+      try{ await idbPut({id:f.id, name:f.name, type:f.type, blob:f.blob}); keptFiles.push({id:f.id,name:f.name,type:f.type}); }
+      catch(err){ fileFailed = true; }
+    } else keptFiles.push({id:f.id,name:f.name,type:f.type});
+  }
+  for(const id of removedFileIds){ try{ await idbDel(id); }catch(err){} }
+
+  const entry = {
+    date: date, item: item,
+    mileage: mileage==="" ? "" : Number(mileage),
+    cost: document.getElementById('logCost').value,
+    type: document.getElementById('logType').value,
+    notes: document.getElementById('logNotes').value.trim(),
+    parts: formParts.filter(p=>p.name.trim() || Number(p.cost)).map(p=>({name:p.name.trim(), cost:p.cost===""?"":Number(p.cost), date:p.date||""})),
+    files: keptFiles
+  };
+  const d = cdata();
+  if(editIdx!==null) d.log[editIdx] = entry; else d.log.push(entry);
+  // Move the odometer forward if this entry is newer than what's stored
+  if(entry.mileage!=="" && (curOdo()===null || entry.mileage>curOdo())){
+    d.status.mileage = entry.mileage;
+    d.status.date = (parseDate(date) > parseDate(d.status.date||date)) ? date : (d.status.date||date);
+  }
+  const wasEdit = editIdx!==null;
+  const ok = saveDB();
+  if(fileFailed) toast("Entry saved, but a receipt couldn't be stored");
+  else if(ok) toast(wasEdit ? "Entry updated" : "Entry added");
+  btn.disabled = false;
+  resetLogForm(); render();
+};
+document.getElementById('cancelEdit').onclick = ()=>{ resetLogForm(); render(); };
+
+document.getElementById('logHistory').addEventListener('click', e=>{
+  const fo = e.target.closest('button.fopen');
+  if(fo){ openStored(fo.dataset.fid); return; }
+  const del = e.target.closest('button.del');
+  const edit = e.target.closest('button.edit');
+  const log = cdata().log;
+  if(del){
+    const i = Number(del.dataset.idx);
+    const nf = (log[i].files||[]).length;
+    if(confirm("Delete \""+log[i].item+"\" ("+fmtDate(parseDate(log[i].date))+")"+(nf?" and its "+nf+" receipt"+(nf>1?"s":""):"")+"?")){
+      (log[i].files||[]).forEach(f=>{ idbDel(f.id).catch(()=>{}); });
+      log.splice(i,1);
+      if(editIdx!==null) resetLogForm();
+      saveDB(); render();
+    }
+  } else if(edit){
+    const i = Number(edit.dataset.idx);
+    editIdx = i;
+    fillLogForm(log[i]);
+    document.getElementById('logFormTitle').textContent = "Edit entry";
+    document.getElementById('addLog').textContent = "Save changes";
+    document.getElementById('cancelEdit').classList.remove('hidden');
+    window.scrollTo(0,0);
+  }
+});
+
+/* ================= BACKUP / RESTORE ================= */
+function download(filename, text, mime){
+  const blob = new Blob([text], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+document.getElementById('exportJson').onclick = async ()=>{
+  toast("Preparing backup...");
+  const files = {};
+  try{
+    const all = await idbAll();
+    for(const r of (all||[])){ files[r.id] = {name:r.name, type:r.type, data:await blobToDataURL(r.blob)}; }
+  }catch(e){}
+  db.lastBackup = todayISO(); saveDB();
+  const payload = {app:"car-maintenance-tracker", version:3, exported:new Date().toISOString(), active:db.active, cars:db.cars, files:files};
+  download("car-maintenance-backup-"+todayISO()+".json", JSON.stringify(payload,null,2), "application/json");
+  renderBackupInfo(); toast("Backup downloaded");
+};
+document.getElementById('exportCsv').onclick = ()=>{
+  const q = v => '"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows = [["Car","Date","Item","Mileage","Service cost","Parts cost","Total","Type","Parts","Receipts","Notes"].map(q).join(",")];
+  Object.keys(CARS).forEach(id=>{
+    db.cars[id].log.slice().sort((a,b)=>parseDate(a.date)-parseDate(b.date)).forEach(l=>{
+      const svc = Number(l.cost)||0, pt = partsTotal(l.parts);
+      const partsTxt = (l.parts||[]).map(p=>(p.name||"Part")+(Number(p.cost)?" $"+Number(p.cost).toFixed(2):"")).join("; ");
+      rows.push([CARS[id].name,l.date,l.item,l.mileage,svc||"",pt||"",(svc+pt)||"",l.type,partsTxt,(l.files||[]).length,l.notes].map(q).join(","));
+    });
   });
+  download("car-maintenance-log-"+todayISO()+".csv", rows.join("\n"), "text/csv");
+  toast("Spreadsheet downloaded");
+};
+document.getElementById('importFile').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const input = e.target;
+  const reader = new FileReader();
+  reader.onload = async ()=>{
+    try{
+      const d = JSON.parse(reader.result);
+      const cars = d && d.cars;
+      if(!cars || !cars.jetta || !cars.rav4 || !Array.isArray(cars.jetta.log) || !Array.isArray(cars.rav4.log)) throw new Error("bad");
+      const n = cars.jetta.log.length + cars.rav4.log.length;
+      const nf = d.files ? Object.keys(d.files).length : 0;
+      if(!confirm("Replace everything in the app with this backup ("+n+" log entries"+(nf?", "+nf+" receipts":"")+")?")) { input.value=""; return; }
+      try{
+        await idbClear();
+        for(const id of Object.keys(d.files||{})){
+          const r = d.files[id];
+          const blob = await (await fetch(r.data)).blob();
+          await idbPut({id:id, name:r.name, type:r.type, blob:blob});
+        }
+      }catch(err){ toast("Restored entries, but receipts couldn't be restored"); }
+      db = {active: CARS[d.active] ? d.active : "jetta", lastBackup: db.lastBackup, cars: cars};
+      ["jetta","rav4"].forEach(id=>{
+        const c = db.cars[id];
+        if(!c.status) c.status = {mileage:null, date:todayISO()};
+        if(typeof c.notes!=="string") c.notes = CARS[id].defaultNotes;
+      });
+      saveDB(); resetLogForm(); render(); toast("Backup restored");
+    }catch(err){
+      toast("That file isn't a valid backup");
+    }
+    input.value = "";
+  };
+  reader.readAsText(f);
+});
+
+/* ================= START ================= */
+resetLogForm();
+render();
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
 </script>
 </body>
