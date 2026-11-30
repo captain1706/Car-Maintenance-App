@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jetta Maintenance Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F3864">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --navy:#1F3864; --navy-light:#2E4E8F; --red:#FFC7CE; --red-text:#9C0006;
+    --yellow:#FFEB9C; --yellow-text:#9C6500; --green:#C6EFCE; --green-text:#006100;
+    --grey:#E0E0E0; --grey-text:#595959; --bg:#F4F6FA;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#222;}
+  header{background:var(--navy);color:#fff;padding:16px 16px 0 16px;position:sticky;top:0;z-index:10;}
+  header h1{margin:0 0 4px 0;font-size:18px;}
+  header p{margin:0 0 12px 0;font-size:12px;color:#cdd6e8;}
+  nav{display:flex;gap:4px;}
+  nav button{flex:1;background:transparent;border:none;color:#cdd6e8;padding:10px 4px;font-size:13px;
+    border-bottom:3px solid transparent;cursor:pointer;}
+  nav button.active{color:#fff;border-bottom:3px solid #fff;font-weight:600;}
+  main{padding:14px;padding-bottom:60px;max-width:640px;margin:0 auto;}
+  .card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .card h2{font-size:14px;margin:0 0 10px 0;color:var(--navy);}
+  label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:4px;}
+  input,select,textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:6px;font-size:14px;margin-bottom:10px;font-family:inherit;}
+  .row2{display:flex;gap:10px;}
+  .row2>div{flex:1;}
+  button.primary{background:var(--navy);color:#fff;border:none;padding:10px 14px;border-radius:6px;font-size:14px;cursor:pointer;width:100%;}
+  button.primary:active{background:var(--navy-light);}
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .summary-tile{border-radius:8px;padding:10px;text-align:center;}
+  .summary-tile .n{font-size:22px;font-weight:700;}
+  .summary-tile .l{font-size:11px;}
+  .tile-red{background:var(--red);color:var(--red-text);}
+  .tile-yellow{background:var(--yellow);color:var(--yellow-text);}
+  .tile-green{background:var(--green);color:var(--green-text);}
+  .tile-grey{background:var(--grey);color:var(--grey-text);}
+  .item{border:1px solid #eee;border-radius:8px;padding:10px;margin-bottom:8px;}
+  .item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .item .name{font-weight:600;font-size:13.5px;}
+  .item .meta{font-size:11px;color:#777;margin-top:2px;}
+  .badge{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;}
+  .badge-red{background:var(--red);color:var(--red-text);}
+  .badge-yellow{background:var(--yellow);color:var(--yellow-text);}
+  .badge-green{background:var(--green);color:var(--green-text);}
+  .badge-grey{background:var(--grey);color:var(--grey-text);}
+  .item .due{font-size:11.5px;color:#555;margin-top:6px;}
+  .diy{display:inline-block;font-size:10px;background:#EEF1FA;color:var(--navy);padding:2px 6px;border-radius:4px;margin-top:4px;}
+  .log-entry{border-bottom:1px solid #eee;padding:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;}
+  .log-entry .del{color:#c00;font-size:12px;background:none;border:none;cursor:pointer;}
+  .filter-bar{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;}
+  .filter-bar button{white-space:nowrap;font-size:11.5px;padding:6px 10px;border-radius:20px;border:1px solid #ccc;background:#fff;cursor:pointer;}
+  .filter-bar button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .hidden{display:none;}
+  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;font-size:10px;color:#999;text-align:center;padding:6px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 2022 Jetta SE 1.5T Tracker</h1>
+  <p id="subtitle">Loading...</p>
+  <nav>
+    <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab="schedule">Schedule</button>
+    <button class="tab-btn" data-tab="log">Log</button>
+  </nav>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard">
+    <div class="card">
+      <h2>Current status</h2>
+      <div class="row2">
+        <div>
+          <label>Odometer (mi)</label>
+          <input type="number" id="curMileage">
+        </div>
+        <div>
+          <label>As of date</label>
+          <input type="date" id="curDate">
+        </div>
+      </div>
+      <button class="primary" id="saveStatus">Save</button>
+    </div>
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </div>
+    <div class="card">
+      <h2>Needs attention</h2>
+      <div id="attentionList"></div>
+    </div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section id="tab-schedule" class="hidden">
+    <div class="filter-bar" id="filterBar"></div>
+    <div id="scheduleList"></div>
+  </section>
+
+  <!-- LOG -->
+  <section id="tab-log" class="hidden">
+    <div class="card">
+      <h2>Add a service entry</h2>
+      <label>Date</label>
+      <input type="date" id="logDate">
+      <label>Item</label>
+      <select id="logItem"></select>
+      <div class="row2">
+        <div>
+          <label>Mileage</label>
+          <input type="number" id="logMileage">
+        </div>
+        <div>
+          <label>Cost ($)</label>
+          <input type="number" id="logCost" step="0.01">
+        </div>
+      </div>
+      <label>DIY or Shop</label>
+      <select id="logType"><option>DIY</option><option>Shop</option></select>
+      <label>Notes</label>
+      <textarea id="logNotes" rows="2"></textarea>
+      <button class="primary" id="addLog">Add entry</button>
+    </div>
+    <div class="card">
+      <h2>History</h2>
+      <div id="logHistory"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Data stored only on this device (localStorage).</footer>
+
+<script>
+/* ---------------- DATA MODEL ---------------- */
+const ITEMS = [
+ {name:"Engine Oil & Filter Change", cat:"Engine", mi:10000, mo:12, who:"DIY", note:"VW 508 00 spec, 0W-20."},
+ {name:"Tire Rotation", cat:"Tires", mi:10000, mo:12, who:"DIY", note:"Pair with oil change."},
+ {name:"Brake Pad & Rotor Inspection", cat:"Brakes", mi:10000, mo:12, who:"DIY", note:"Visual through wheel spokes."},
+ {name:"Wiper Blade Replacement", cat:"Exterior", mi:null, mo:12, who:"DIY", note:"As-needed, annual default."},
+ {name:"Battery Load Test", cat:"Electrical", mi:20000, mo:24, who:"DIY", note:"Free at most auto parts stores."},
+ {name:"Cabin / Pollen Filter Replacement", cat:"Filters", mi:20000, mo:24, who:"DIY", note:"Behind glovebox."},
+ {name:"Coolant Level & Condition Check", cat:"Fluids", mi:20000, mo:24, who:"DIY", note:"Visual check."},
+ {name:"Tire Pressure Sensor (TPMS) & Balance Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Needs shop equipment."},
+ {name:"Sunroof Function Check & Track Lubrication", cat:"Sunroof", mi:null, mo:12, who:"DIY", note:"VW-approved rail lube."},
+ {name:"Sunroof Drain Tube Clearing", cat:"Sunroof", mi:null, mo:6, who:"DIY", note:"Clear all 4 corner drains."},
+ {name:"Engine Air Filter Replacement", cat:"Filters", mi:60000, mo:72, who:"DIY", note:"VW's official long interval."},
+ {name:"Accessory/Serpentine Belt Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Condition-based replacement."},
+ {name:"PCV & EVAP Line Inspection", cat:"Engine", mi:30000, mo:36, who:"Shop", note:"Part of standard visit."},
+ {name:"Spark Plug Replacement", cat:"Engine", mi:40000, mo:48, who:"Shop", note:"Tight turbo access & torque spec."},
+ {name:"Brake Fluid Flush", cat:"Brakes", mi:null, mo:24, who:"Shop", note:"First due at 3yr, then every 2yr."},
+ {name:"Transmission Fluid Service (preventive)", cat:"Drivetrain", mi:60000, mo:72, who:"Shop", note:"Preventive, long-term ownership."},
+ {name:"Suspension & Steering Inspection", cat:"Suspension", mi:60000, mo:72, who:"Shop", note:"Ball joints, tie rods, bushings."},
+ {name:"Wheel Alignment Check", cat:"Tires", mi:20000, mo:24, who:"Shop", note:"Also after any pulling/uneven wear."},
+ {name:"Intake Valve Carbon Buildup Check (borescope)", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"DI engine, diagnostic only."},
+ {name:"Timing Chain Noise Check", cat:"Engine", mi:60000, mo:72, who:"Shop", note:"Lifetime chain, listen for rattle."},
+];
+
+const SEED_LOG = [
+ {date:"2023-05-15", item:"Engine Oil & Filter Change", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1, verify against paperwork"},
+ {date:"2023-05-15", item:"Tire Rotation", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+ {date:"2023-05-15", item:"Brake Pad & Rotor Inspection", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+ {date:"2023-05-15", item:"Wiper Blade Replacement", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+ {date:"2023-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:5000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 1"},
+ {date:"2024-05-15", item:"Engine Oil & Filter Change", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Tire Rotation", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Brake Pad & Rotor Inspection", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Wiper Blade Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Sunroof Function Check & Track Lubrication", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Battery Load Test", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Cabin / Pollen Filter Replacement", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Coolant Level & Condition Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Tire Pressure Sensor (TPMS) & Balance Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+ {date:"2024-05-15", item:"Wheel Alignment Check", mileage:10000, cost:"", type:"Shop", notes:"ESTIMATED — dealer year 2"},
+];
+
+/* ---------------- STORAGE ---------------- */
+function loadLog(){
+  const raw = localStorage.getItem("jetta_log");
+  if(raw) return JSON.parse(raw);
+  localStorage.setItem("jetta_log", JSON.stringify(SEED_LOG));
+  return SEED_LOG.slice();
+}
+function saveLog(log){ localStorage.setItem("jetta_log", JSON.stringify(log)); }
+function loadStatus(){
+  const raw = localStorage.getItem("jetta_status");
+  if(raw) return JSON.parse(raw);
+  const d = {mileage:24000, date: new Date().toISOString().slice(0,10)};
+  localStorage.setItem("jetta_status", JSON.stringify(d));
+  return d;
+}
+function saveStatus(s){ localStorage.setItem("jetta_status", JSON.stringify(s)); }
+
+let log = loadLog();
+let status = loadStatus();
+
+/* ---------------- COMPUTE ---------------- */
+function monthsBetween(a,b){ // a,b Date objects, a<=b
+  return (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()) + (b.getDate()>=a.getDate()?0:-1);
+}
+function addMonths(d, m){
+  const nd = new Date(d);
+  nd.setMonth(nd.getMonth()+m);
+  return nd;
+}
+function computeItem(it, curMiles, curDate){
+  const entries = log.filter(l=>l.item===it.name).sort((a,b)=> new Date(a.date)-new Date(b.date));
+  if(entries.length===0){
+    return {lastDate:null,lastMiles:null,nextDate:null,nextMiles:null,status:"NEEDS LOG"};
+  }
+  const last = entries[entries.length-1];
+  const lastDate = new Date(last.date);
+  const lastMiles = Number(last.mileage);
+  const nextDate = addMonths(lastDate, it.mo);
+  const nextMiles = it.mi ? lastMiles + it.mi : null;
+
+  const overdueByDate = curDate >= nextDate;
+  const overdueByMiles = nextMiles!==null && curMiles >= nextMiles;
+  const dueSoonByDate = curDate >= addMonths(nextDate,-2);
+  const dueSoonByMiles = nextMiles!==null && curMiles >= (nextMiles-1000);
+
+  let s = "OK";
+  if(overdueByDate || overdueByMiles) s = "OVERDUE";
+  else if(dueSoonByDate || dueSoonByMiles) s = "DUE SOON";
+
+  return {lastDate,lastMiles,nextDate,nextMiles,status:s};
+}
+
+function badgeClass(s){
+  return {OVERDUE:"badge-red", "DUE SOON":"badge-yellow", OK:"badge-green", "NEEDS LOG":"badge-grey"}[s];
+}
+function tileClass(s){
+  return {OVERDUE:"tile-red", "DUE SOON":"tile-yellow", OK:"tile-green", "NEEDS LOG":"tile-grey"}[s];
+}
+function fmtDate(d){ return d? d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : "—"; }
+
+/* ---------------- RENDER ---------------- */
+function render(){
+  const curMiles = Number(status.mileage);
+  const curDate = new Date(status.date);
+  document.getElementById('curMileage').value = status.mileage;
+  document.getElementById('curDate').value = status.date;
+  document.getElementById('subtitle').textContent = `${curMiles.toLocaleString()} mi as of ${fmtDate(curDate)}`;
+
+  const results = ITEMS.map(it=>({it, r:computeItem(it,curMiles,curDate)}));
+  const counts = {OVERDUE:0,"DUE SOON":0,OK:0,"NEEDS LOG":0};
+  results.forEach(x=>counts[x.r.status]++);
+
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = `
+    <div class="summary-tile tile-red"><div class="n">${counts.OVERDUE}</div><div class="l">Overdue</div></div>
+    <div class="summary-tile tile-yellow"><div class="n">${counts["DUE SOON"]}</div><div class="l">Due Soon</div></div>
+    <div class="summary-tile tile-green"><div class="n">${counts.OK}</div><div class="l">OK</div></div>
+    <div class="summary-tile tile-grey"><div class="n">${counts["NEEDS LOG"]}</div><div class="l">Needs first log</div></div>`;
+
+  const attn = results.filter(x=>x.r.status==="OVERDUE"||x.r.status==="DUE SOON")
+    .sort((a,b)=> (a.r.status==="OVERDUE"?0:1) - (b.r.status==="OVERDUE"?0:1));
+  document.getElementById('attentionList').innerHTML = attn.length? attn.map(x=>itemHTML(x.it,x.r)).join("") :
+    `<p style="font-size:13px;color:#777;">Nothing urgent right now.</p>`;
+
+  // schedule tab
+  renderScheduleFilters(results);
+  renderScheduleList(results, currentFilter);
+
+  // log tab item select
+  const sel = document.getElementById('logItem');
+  sel.innerHTML = ITEMS.map(it=>`<option>${it.name}</option>`).join("");
+
+  renderHistory();
+}
+
+function itemHTML(it, r){
+  return `<div class="item">
+    <div class="top">
+      <div>
+        <div class="name">${it.name}</div>
+        <div class="meta">${it.cat} · ${it.mi? it.mi.toLocaleString()+' mi / ' : ''}${it.mo} mo${it.mi?'':' (time only)'}</div>
+      </div>
+      <span class="badge ${badgeClass(r.status)}">${r.status}</span>
+    </div>
+    <div class="due">Last: ${fmtDate(r.lastDate)}${r.lastMiles?` @ ${Number(r.lastMiles).toLocaleString()} mi`:''} &nbsp;→&nbsp; Next: ${r.nextDate?fmtDate(r.nextDate):'—'}${r.nextMiles?` @ ${Number(r.nextMiles).toLocaleString()} mi`:''}</div>
+    <span class="diy">${it.who}</span>
+  </div>`;
+}
+
+let currentFilter = "All";
+function renderScheduleFilters(results){
+  const cats = ["All", ...new Set(ITEMS.map(i=>i.cat))];
+  document.getElementById('filterBar').innerHTML = cats.map(c=>
+    `<button data-cat="${c}" class="${c===currentFilter?'active':''}">${c}</button>`).join("");
+  document.querySelectorAll('#filterBar button').forEach(b=>{
+    b.onclick=()=>{ currentFilter=b.dataset.cat; render(); };
+  });
+}
+function renderScheduleList(results){
+  const filtered = currentFilter==="All"? results : results.filter(x=>x.it.cat===currentFilter);
+  document.getElementById('scheduleList').innerHTML = filtered.map(x=>itemHTML(x.it,x.r)).join("");
+}
+
+function renderHistory(){
+  const sorted = log.slice().sort((a,b)=> new Date(b.date)-new Date(a.date));
+  document.getElementById('logHistory').innerHTML = sorted.map((l,idx)=>{
+    const realIdx = log.indexOf(l);
+    return `<div class="log-entry">
+      <div>
+        <b>${l.item}</b><br>
+        <span style="color:#777;">${fmtDate(new Date(l.date))} · ${Number(l.mileage).toLocaleString()} mi ${l.cost?('· $'+l.cost):''} · ${l.type}</span>
+        ${l.notes?`<br><span style="color:#999;font-size:11px;">${l.notes}</span>`:''}
+      </div>
+      <button class="del" data-idx="${realIdx}">✕</button>
+    </div>`;
+  }).join("") || `<p style="font-size:13px;color:#777;">No entries yet.</p>`;
+
+  document.querySelectorAll('.del').forEach(b=>{
+    b.onclick = ()=>{
+      log.splice(Number(b.dataset.idx),1);
+      saveLog(log);
+      render();
+    };
+  });
+}
+
+/* ---------------- EVENTS ---------------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['dashboard','schedule','log'].forEach(t=>{
+      document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab);
+    });
+  };
+});
+
+document.getElementById('saveStatus').onclick = ()=>{
+  status.mileage = Number(document.getElementById('curMileage').value)||0;
+  status.date = document.getElementById('curDate').value || new Date().toISOString().slice(0,10);
+  saveStatus(status);
+  render();
+};
+
+document.getElementById('addLog').onclick = ()=>{
+  const entry = {
+    date: document.getElementById('logDate').value || new Date().toISOString().slice(0,10),
+    item: document.getElementById('logItem').value,
+    mileage: Number(document.getElementById('logMileage').value)||0,
+    cost: document.getElementById('logCost').value,
+    type: document.getElementById('logType').value,
+    notes: document.getElementById('logNotes').value,
+  };
+  if(!entry.date || !entry.mileage){ alert("Please enter at least a date and mileage."); return; }
+  log.push(entry);
+  saveLog(log);
+  document.getElementById('logMileage').value = "";
+  document.getElementById('logCost').value = "";
+  document.getElementById('logNotes').value = "";
+  render();
+};
+
+render();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
