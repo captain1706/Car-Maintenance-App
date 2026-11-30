@@ -55,7 +55,7 @@ Only `car_users` accounts can read or write the car data. Superusers (the dashbo
 
 ## One-time homelab setup
 
-All commands run in the ZimaOS terminal (SSH as root). Replace `192.168.1.50` with the homelab's LAN IP.
+All commands run in the ZimaOS terminal. If you're logged in as a normal user (not root), put `sudo` in front of commands that change ownership or use `docker`, and in front of `./update.sh`. Replace `192.168.1.50` with the homelab's LAN IP.
 
 ### 1. Create a read-only GitHub token
 
@@ -111,13 +111,13 @@ cd /DATA/AppData/car-tracker/repo && git pull
 Create the data folder **outside** the checkout. PocketBase runs as uid 1000 in the container, so that user has to own the folder:
 
 ```bash
-mkdir -p /DATA/AppData/car-tracker/pb_data && chown 1000:1000 /DATA/AppData/car-tracker/pb_data
+mkdir -p /DATA/AppData/car-tracker/pb_data && sudo chown 1000:1000 /DATA/AppData/car-tracker/pb_data
 ```
 
 Build and start:
 
 ```bash
-cd /DATA/AppData/car-tracker/repo && ./update.sh
+cd /DATA/AppData/car-tracker/repo && sudo ./update.sh
 ```
 
 The first build downloads PocketBase 0.40.6 and takes a minute. It should finish with `car-tracker ... Up ... (healthy)`. To use a port other than 8095, create `/DATA/AppData/car-tracker/repo/.env` with `CAR_TRACKER_PORT=8096` in it (this file is git-ignored).
@@ -125,7 +125,7 @@ The first build downloads PocketBase 0.40.6 and takes a minute. It should finish
 Now create the dashboard admin (a PocketBase "superuser"). Do this right away: until a superuser exists, the setup link in the container log lets whoever opens it create one.
 
 ```bash
-cd /DATA/AppData/car-tracker/repo && docker compose exec car-tracker /pb/pocketbase superuser upsert admin@example.com 'use-a-long-unique-password'
+cd /DATA/AppData/car-tracker/repo && sudo docker compose exec car-tracker /pb/pocketbase superuser upsert admin@example.com 'use-a-long-unique-password'
 ```
 
 Check it from a computer on your LAN: `http://192.168.1.50:8095` should show the Car Tracker sign-in screen, and `http://192.168.1.50:8095/_/` the PocketBase dashboard.
@@ -191,7 +191,7 @@ The in-app **Download backup (.json)** still works and gives you a portable copy
 Updates are deployed by hand. Nothing updates itself.
 
 ```bash
-cd /DATA/AppData/car-tracker/repo && ./update.sh
+cd /DATA/AppData/car-tracker/repo && sudo ./update.sh
 ```
 
 `update.sh` does the following:
