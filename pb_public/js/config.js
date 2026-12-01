@@ -13,6 +13,7 @@ export const CONFIG = {
     entries: PREFIX + "log_entries",
     parts: PREFIX + "parts",
     receipts: PREFIX + "receipts",
+    tools: PREFIX + "tools",
   },
   // Keys for per-device settings in localStorage.
   storageKeys: {

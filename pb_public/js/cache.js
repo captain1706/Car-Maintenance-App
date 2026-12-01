@@ -1,12 +1,12 @@
 // IndexedDB wrapper for the offline cache.
 //
 // Stores:
-//   cars, entries, parts, receipts  - last known copy of each PocketBase record
+//   cars, tools, entries, parts, receipts - last known copy of each PocketBase record
 //   outbox                          - local changes waiting to be pushed ({key, col, id, op, ts})
 //   blobs                           - receipt files and thumbnails ({id, blob?, thumb?})
 //   meta                            - small key/value data ({k, v})
 
-export const RECORD_STORES = ["cars", "entries", "parts", "receipts"];
+export const RECORD_STORES = ["cars", "tools", "entries", "parts", "receipts"];
 const ALL_STORES = [...RECORD_STORES, "outbox", "blobs", "meta"];
 
 export class Cache {
@@ -16,7 +16,7 @@ export class Cache {
     if (this._db) return this._db;
     this._db = new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error("IndexedDB is not available")); return; }
-      const r = indexedDB.open(this.name, 1);
+      const r = indexedDB.open(this.name, 2); // v2: added "tools"
       r.onupgradeneeded = () => {
         const db = r.result;
         RECORD_STORES.forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" }); });

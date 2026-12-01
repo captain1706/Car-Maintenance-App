@@ -101,6 +101,9 @@
       <div id="partsList"></div>
       <button class="secondary" id="addPart" type="button">Add a part</button>
       <div class="totalline" id="entryTotal"></div>
+      <div class="subhead">Shared tools used <span class="muted" style="font-weight:500;">(already bought, no extra cost)</span></div>
+      <div class="chips" id="toolPick"></div>
+      <p class="small" id="toolPickEmpty">No shared tools yet. <button class="linkbtn" id="toolPickAdd" type="button">Add one</button> for things like a floor jack or torque wrench that you use on more than one car.</p>
       <div class="subhead">Receipts and photos</div>
       <div class="chips" id="fileChips"></div>
       <input type="file" id="fileInput" accept="image/*,application/pdf" multiple class="hidden">
@@ -149,6 +152,33 @@
     <div class="card">
       <h2 id="costListTitle">By month</h2>
       <div id="costList"></div>
+    </div>
+    <div class="card" id="toolsCard">
+      <h2>Shared tools and equipment</h2>
+      <p>Things you buy once and use on more than one car or service, like a floor jack, jack stands or a torque wrench. Each one counts once in your spending. When you look at one car, it shows that car's share.</p>
+      <div id="toolList"></div>
+      <button class="secondary" id="addTool" type="button">Add a shared tool</button>
+      <div id="toolForm" class="hidden">
+        <div class="subhead" id="toolFormTitle">Add a shared tool</div>
+        <label for="toolName">Name</label>
+        <input type="text" id="toolName" placeholder="e.g. 3-ton floor jack">
+        <div class="row2">
+          <div>
+            <label for="toolCost">Price ($)</label>
+            <input type="number" id="toolCost" step="0.01" inputmode="decimal">
+          </div>
+          <div>
+            <label for="toolDate">Bought on</label>
+            <input type="date" id="toolDate">
+          </div>
+        </div>
+        <label>Used for</label>
+        <div class="pillbar" id="toolCars"></div>
+        <label for="toolNotes">Notes (optional)</label>
+        <textarea id="toolNotes" rows="2" placeholder="e.g. Harbor Freight, lifetime warranty"></textarea>
+        <button class="primary" id="saveTool" type="button">Save tool</button>
+        <button class="secondary" id="cancelTool" type="button">Cancel</button>
+      </div>
     </div>
   </section>
 

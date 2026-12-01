@@ -2,7 +2,7 @@
 # Update Car Tracker on the homelab: pull the latest code, rebuild the image,
 # restart the container, and show its status.
 #
-#   cd /DATA/AppData/car-tracker/repo && ./update.sh
+#   cd /DATA/AppData/car-tracker/repo && sudo ./update.sh
 #
 # The previous image is kept as car-tracker:previous for a quick rollback
 # (see README, "Roll back").
@@ -16,9 +16,16 @@ if [ ! -d "$DATA_DIR" ]; then
   exit 1
 fi
 
+# ZimaOS keeps /root read-only, so "sudo docker compose build" can't create
+# /root/.docker. Use ZimaOS's writable Docker config folder instead.
+if [ -z "${DOCKER_CONFIG:-}" ] && [ -d /DATA/.docker ]; then
+  export DOCKER_CONFIG=/DATA/.docker
+fi
+
 # Use the host's git if there is one, otherwise run git in a container.
 if command -v git >/dev/null 2>&1; then
-  GIT=(git)
+  # safe.directory: allow running as root (sudo) on a checkout owned by your user
+  GIT=(git -c safe.directory="$PWD")
 else
   GIT=(docker run --rm -v /DATA/AppData/car-tracker:/DATA/AppData/car-tracker -w "$PWD" alpine/git:v2.52.0 -c safe.directory="$PWD")
 fi
@@ -30,7 +37,7 @@ fi
 
 echo "==> git pull"
 "${GIT[@]}" pull --ff-only
-"${GIT[@]}" log -1 --format='    now at %h  %s (%cr)'
+"${GIT[@]}" --no-pager log -1 --format='    now at %h  %s (%cr)'
 
 echo "==> docker compose up -d --build"
 docker compose up -d --build

@@ -1,6 +1,6 @@
 // App-shell cache. Data is cached separately in IndexedDB by js/store.js.
 // Bump CACHE when you want every device to drop its old copy of the shell.
-const CACHE = "car-tracker-v3";
+const CACHE = "car-tracker-v4";
 const ASSETS = [
   "./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./css/app.css",

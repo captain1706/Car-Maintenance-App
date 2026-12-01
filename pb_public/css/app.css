@@ -146,6 +146,11 @@ button.logit{font-size:13px;font-weight:600;background:var(--tint);border:none;c
 .totalline{font-size:14px;font-weight:700;margin:4px 0 14px;}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;}
 .chip{font-size:12.5px;border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;}
+.chip.on{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:600;}
+.linkbtn{background:none;border:none;padding:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;}
+.log-entry .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.log-entry .side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.mm-dots{display:inline-flex;gap:3px;}
 .chip .f-rm{border:none;background:none;color:var(--red-tx);margin-left:4px;cursor:pointer;font-size:13px;padding:0 2px;}
 
 /* ---------- Timeline (photos first) ---------- */
