@@ -61,6 +61,15 @@ function car(){ return CARS[active]; }
 function cdata(){ return view.cars[active]; }
 function curOdo(){ const m = cdata().status.mileage; return hasNum(m) ? Number(m) : null; }
 function findEntry(carId, id){ return view.cars[carId].log.find(e=>e.id===id); }
+function toolById(id){ return view.tools.find(t=>t.id===id); }
+function toolNames(ids){ return (ids||[]).map(toolById).filter(Boolean).map(t=>t.name); }
+function toolCarsLabel(t){
+  if(t.allCars) return CAR_KEYS.length>2 ? "All cars" : "Both cars";
+  return t.cars.map(k=>CARS[k].short).join(", ") || "No car";
+}
+function toolShares(t){ return Math.max(1, t.cars.length); }
+// Shared tools appear on the timeline and in costs on the day they were bought.
+function toolAppliesTo(t, ids){ return t.cars.some(k=>ids.includes(k)); }
 function accentOf(id){ return CARS[id][resolvedTheme()].accent; }
 
 /* ================= THEME ================= */
@@ -189,6 +198,8 @@ function render(){
   $('logCustom').classList.toggle('hidden', sel.value!=="__other");
   if(!$('logDate').value) $('logDate').value = todayISO();
 
+  renderToolPick();
+  renderTools();
   renderHistory();
   renderTimeline();
   renderCosts();
@@ -231,12 +242,14 @@ function renderHistory(){
     const svc = Number(l.cost)||0, pt = partsTotal(l.parts), tot = svc+pt;
     const costLine = tot>0 ? `<div class="meta" style="color:var(--text);">${svc>0?'<span>Service '+money(svc)+'</span>':''}${pt>0?'<span>Parts '+money(pt)+'</span>':''}<span><b>Total ${money(tot)}</b></span></div>` : "";
     const partsLine = (l.parts&&l.parts.length) ? `<div class="small" style="margin-top:3px;">${l.parts.map(p=>esc(p.name||'Part')+(Number(p.cost)?' '+money(p.cost):'')).join(', ')}</div>` : "";
+    const tn = toolNames(l.tools);
+    const toolsLine = tn.length ? `<div class="small" style="margin-top:3px;">Tools used: ${tn.map(esc).join(', ')}</div>` : "";
     const filesLine = (l.files&&l.files.length) ? `<div class="chips">${l.files.map(f=>`<button class="chip fopen" data-fid="${esc(f.id)}">${fileIcon(f.type)} ${esc(f.name)}</button>`).join("")}</div>` : "";
     return `<div class="log-entry">
       <div style="min-width:0;">
         <b>${esc(l.item)}</b>
         <div class="meta"><span>${fmtDate(parseDate(l.date))}</span>${hasNum(l.mileage)?'<span>'+fmtMi(l.mileage)+' mi</span>':''}<span>${esc(l.type)}</span></div>
-        ${costLine}${partsLine}
+        ${costLine}${partsLine}${toolsLine}
         ${l.notes?`<div class="small" style="margin-top:3px;">${esc(l.notes)}</div>`:''}
         ${filesLine}
       </div>
@@ -262,6 +275,9 @@ function renderTimeline(){
   const ids = tlCar==="all" ? CAR_KEYS : [tlCar];
   let items = [];
   ids.forEach(id=>view.cars[id].log.forEach(e=>items.push({e:e, id:id})));
+  if(tlView==="moments" && !tlOnlyFiles){
+    view.tools.forEach(t=>{ if(t.date && toolAppliesTo(t, ids)) items.push({tool:t, e:{date:t.date, id:"t"+t.id, client_updated:t.client_updated}}); });
+  }
   const isImg = f => (f.type||"").startsWith("image/");
   if(tlView==="photos") items = items.filter(x=>(x.e.files||[]).some(isImg));
   else if(tlOnlyFiles) items = items.filter(x=>(x.e.files||[]).length);
@@ -285,6 +301,7 @@ function renderTimeline(){
     items.forEach(x=>{
       const e = x.e, id = x.id, mk = e.date.slice(0,7);
       if(mk!==curMonth){ if(open) html += `</div>`; curMonth = mk; html += `<div class="tl-month">${monthLabel(mk)}</div><div class="tl-group">`; open = true; }
+      if(x.tool){ html += toolMomentHTML(x.tool); return; }
       const svc = Number(e.cost)||0, pt = partsTotal(e.parts), tot = svc+pt;
       const files = e.files||[];
       const n = Math.min(3, files.length);
@@ -295,7 +312,7 @@ function renderTimeline(){
           <div class="mm-top"><span class="mm-dot" style="background:${accentOf(id)}"></span><span>${dayLabel(e.date)}</span><span>${CARS[id].short}</span></div>
           <h3 class="mm-title">${esc(e.item)}</h3>
           <div class="mm-meta">${hasNum(e.mileage)?'<span>'+fmtMi(e.mileage)+' mi</span>':''}<span>${esc(e.type)}</span>${tot>0?'<span class="amt">'+money(tot)+'</span>':''}</div>
-          ${(e.parts&&e.parts.length)?`<div class="mm-parts">${e.parts.map(p=>`<span>${esc(p.name||'Part')}${Number(p.cost)?' '+money(p.cost):''}</span>`).join("")}</div>`:''}
+          ${(e.parts&&e.parts.length)||toolNames(e.tools).length?`<div class="mm-parts">${(e.parts||[]).map(p=>`<span>${esc(p.name||'Part')}${Number(p.cost)?' '+money(p.cost):''}</span>`).join("")}${toolNames(e.tools).map(n=>`<span>🔧 ${esc(n)}</span>`).join("")}</div>`:''}
           ${e.notes?`<div class="mm-notes">${esc(e.notes)}</div>`:''}
           <div class="mm-actions"><button class="tl-edit" data-car="${id}" data-id="${esc(e.id)}">${files.length?'Edit':'Edit or add a receipt'}</button></div>
         </div>
@@ -306,6 +323,18 @@ function renderTimeline(){
   $('tlList').innerHTML = html ||
     `<div class="card empty"><b>${tlView==="photos"?"No photos yet":(tlOnlyFiles?"No entries with photos":"Nothing logged yet")}</b><p style="margin:0;">${tlView==="photos"||tlOnlyFiles?"Open the Log tab and attach a receipt or a photo of your parts to an entry.":"Add a service in the Log tab and it will appear here."}</p></div>`;
   loadThumbs();
+}
+function toolMomentHTML(t){
+  const dots = t.cars.map(k=>`<span class="mm-dot" style="background:${accentOf(k)}"></span>`).join("");
+  return `<article class="mm plain" style="--dot:var(--muted)">
+    <div class="mm-body">
+      <div class="mm-top"><span class="mm-dots">${dots}</span><span>${dayLabel(t.date)}</span><span>Shared tool</span></div>
+      <h3 class="mm-title">Bought: ${esc(t.name)}</h3>
+      <div class="mm-meta"><span>${esc(toolCarsLabel(t))}</span>${Number(t.cost)?'<span class="amt">'+money(t.cost)+'</span>':''}</div>
+      ${t.notes?`<div class="mm-notes">${esc(t.notes)}</div>`:''}
+      <div class="mm-actions"><button class="tool-edit" data-id="${esc(t.id)}">Edit</button></div>
+    </div>
+  </article>`;
 }
 function loadThumbs(){
   tlUrls.forEach(u=>URL.revokeObjectURL(u)); tlUrls = [];
@@ -338,6 +367,8 @@ $('tlList').addEventListener('click', e=>{
     } else openStored(t.dataset.fid);
     return;
   }
+  const te = e.target.closest('.tool-edit');
+  if(te){ showTab('costs'); openToolForm(te.dataset.id); return; }
   const ed = e.target.closest('.tl-edit');
   if(ed){
     setActive(ed.dataset.car); currentFilter = "All"; resetLogForm(); render();
@@ -362,6 +393,15 @@ function renderCosts(){
       });
     });
   });
+  view.tools.forEach(t=>{
+    const c = Number(t.cost)||0;
+    if(!c || !t.date || !toolAppliesTo(t, ids)) return;
+    if(costCar==="all") lines.push({date:t.date, car:null, label:t.name+" (shared tool)", amt:c, kind:"tools"});
+    else {
+      const n = toolShares(t);
+      lines.push({date:t.date, car:costCar, label:t.name+(n>1?" (shared tool, 1/"+n+" share)":" (tool)"), amt:c/n, kind:"tools"});
+    }
+  });
   const keyOf = l => costView==="year" ? l.date.slice(0,4) : l.date.slice(0,7);
   const now = todayISO();
   const sum = f => lines.filter(f).reduce((a,l)=>a+l.amt,0);
@@ -380,15 +420,16 @@ function renderCosts(){
   $('costList').innerHTML = keys.map((k,i)=>{
     const g = groups[k];
     const parts = g.filter(l=>l.kind==="parts").reduce((a,l)=>a+l.amt,0);
-    const svc = totals[i]-parts;
+    const toolsAmt = g.filter(l=>l.kind==="tools").reduce((a,l)=>a+l.amt,0);
+    const svc = totals[i]-parts-toolsAmt;
     const label = costView==="year" ? k : monthLabel(k);
     const open = costOpen.has(costView+k);
     const detail = open ? `<div class="clines">${g.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>
-      `<div class="cl"><div>${esc(l.label)}<small>${fmtDate(parseDate(l.date))}${costCar==="all"?", "+CARS[l.car].short:""}</small></div><span class="amt">${money(l.amt)}</span></div>`).join("")}</div>` : "";
+      `<div class="cl"><div>${esc(l.label)}<small>${fmtDate(parseDate(l.date))}${costCar==="all"&&l.car?", "+CARS[l.car].short:""}</small></div><span class="amt">${money(l.amt)}</span></div>`).join("")}</div>` : "";
     return `<div class="crow${open?' open':''}" data-key="${esc(costView+k)}">
       <div class="ctop"><span>${esc(label)}</span><span class="amt">${money(totals[i])}${CHEV}</span></div>
       <div class="bar"><i style="width:${Math.max(3,Math.round(totals[i]/max*100))}%"></i></div>
-      <div class="meta"><span>Parts ${money(parts)}</span><span>Service or labor ${money(svc)}</span></div>
+      <div class="meta"><span>Parts ${money(parts)}</span><span>Service or labor ${money(svc)}</span>${toolsAmt>0?'<span>Tools '+money(toolsAmt)+'</span>':''}</div>
       ${detail}
     </div>`;
   }).join("") || `<p style="margin:0;">No costs yet. Add a service cost or parts to a log entry and it will show up here. Parts count in the month you bought them.</p>`;
@@ -517,7 +558,7 @@ async function openStored(id){
 }
 
 /* ================= LOG FORM ================= */
-let formParts = [], formFiles = [];
+let formParts = [], formFiles = [], formTools = new Set();
 function renderParts(){
   $('partsList').innerHTML = formParts.map((p,i)=>`
     <div class="part" data-p="${i}">
@@ -541,7 +582,7 @@ function updateEntryTotal(){
 }
 function resetLogForm(){
   editId = null;
-  formParts = []; formFiles = [];
+  formParts = []; formFiles = []; formTools = new Set();
   $('logFormTitle').textContent = "Add a service entry";
   $('addLog').textContent = "Add entry";
   $('cancelEdit').classList.add('hidden');
@@ -551,7 +592,7 @@ function resetLogForm(){
   $('logNotes').value = "";
   $('logCustom').value = "";
   $('logType').value = "DIY";
-  renderParts(); renderChips(); updateEntryTotal();
+  renderParts(); renderChips(); updateEntryTotal(); renderToolPick();
 }
 function fillLogForm(entry){
   const sel = $('logItem');
@@ -566,7 +607,8 @@ function fillLogForm(entry){
   $('logNotes').value = entry.notes || "";
   formParts = (entry.parts||[]).map(p=>({name:p.name||"", cost:(p.cost===undefined||p.cost===null)?"":p.cost, date:p.date||""}));
   formFiles = (entry.files||[]).map(f=>({id:f.id, name:f.name, type:f.type, isNew:false}));
-  renderParts(); renderChips(); updateEntryTotal();
+  formTools = new Set(entry.tools||[]);
+  renderParts(); renderChips(); updateEntryTotal(); renderToolPick();
 }
 function startEdit(id){
   const entry = findEntry(active, id);
@@ -690,6 +732,7 @@ $('addLog').onclick = async ()=>{
       notes: $('logNotes').value.trim(),
       parts: formParts.filter(p=>p.name.trim() || Number(p.cost)).map(p=>({name:p.name.trim(), cost:p.cost, date:p.date||""})),
       files: formFiles,
+      tools: [...formTools],
     });
     toast(wasEdit ? "Entry updated" : "Entry added");
     resetLogForm(); render();
@@ -714,6 +757,93 @@ $('logHistory').addEventListener('click', async e=>{
     }
   } else if(edit){
     startEdit(edit.dataset.id);
+  }
+});
+
+/* ================= SHARED TOOLS ================= */
+let editToolId = null, toolCarSel = []; // [] = all cars
+function renderToolPick(){
+  const avail = view.tools.filter(t=>t.cars.includes(active) || formTools.has(t.id));
+  $('toolPick').innerHTML = avail.map(t=>
+    `<button type="button" class="chip${formTools.has(t.id)?' on':''}" data-tid="${esc(t.id)}" aria-pressed="${formTools.has(t.id)}">${formTools.has(t.id)?'✓ ':'🔧 '}${esc(t.name)}</button>`).join("");
+  $('toolPickEmpty').classList.toggle('hidden', avail.length>0);
+}
+$('toolPick').addEventListener('click', e=>{
+  const b = e.target.closest('.chip[data-tid]'); if(!b) return;
+  const id = b.dataset.tid;
+  if(formTools.has(id)) formTools.delete(id); else formTools.add(id);
+  renderToolPick();
+});
+$('toolPickAdd').onclick = ()=>{ showTab('costs'); openToolForm(null); };
+
+function renderTools(){
+  const used = {};
+  CAR_KEYS.forEach(k=>view.cars[k].log.forEach(e=>(e.tools||[]).forEach(id=>{ used[id] = (used[id]||0)+1; })));
+  $('toolList').innerHTML = view.tools.map(t=>`<div class="log-entry">
+      <div style="min-width:0;">
+        <b>${esc(t.name)}</b>
+        <div class="meta">${t.date?'<span>'+fmtDate(parseDate(t.date))+'</span>':''}<span>${esc(toolCarsLabel(t))}</span><span>Used in ${used[t.id]||0} service${(used[t.id]||0)===1?'':'s'}</span></div>
+        ${t.notes?`<div class="small" style="margin-top:3px;">${esc(t.notes)}</div>`:''}
+      </div>
+      <div class="side">${Number(t.cost)?'<span class="amt">'+money(t.cost)+'</span>':''}<div class="btns"><button class="edit" data-id="${esc(t.id)}">Edit</button><button class="del" data-id="${esc(t.id)}">Delete</button></div></div>
+    </div>`).join("") || `<p class="small" style="margin:0 0 12px;">No shared tools yet.</p>`;
+}
+function renderToolCars(){
+  const all = toolCarSel.length===0;
+  $('toolCars').innerHTML = `<button type="button" class="pill${all?' active':''}" data-k="">All cars${CAR_KEYS.length===2?' (both, and future ones)':''}</button>` +
+    CAR_KEYS.map(k=>`<button type="button" class="pill${!all&&toolCarSel.includes(k)?' active':''}" data-k="${k}">${esc(CARS[k].short)} only</button>`).join("");
+}
+function openToolForm(id){
+  const t = id ? toolById(id) : null;
+  editToolId = t ? t.id : null;
+  $('toolFormTitle').textContent = t ? "Edit shared tool" : "Add a shared tool";
+  $('toolName').value = t ? t.name : "";
+  $('toolCost').value = t && t.cost!=="" ? t.cost : "";
+  $('toolDate').value = t && t.date ? t.date : todayISO();
+  $('toolNotes').value = t ? t.notes : "";
+  toolCarSel = t && !t.allCars ? t.cars.slice() : [];
+  renderToolCars();
+  $('toolForm').classList.remove('hidden');
+  $('addTool').classList.add('hidden');
+  $('toolsCard').scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>$('toolName').focus(), 300);
+}
+function closeToolForm(){
+  editToolId = null;
+  $('toolForm').classList.add('hidden');
+  $('addTool').classList.remove('hidden');
+}
+$('addTool').onclick = ()=>openToolForm(null);
+$('cancelTool').onclick = closeToolForm;
+$('toolCars').addEventListener('click', e=>{
+  const b = e.target.closest('.pill'); if(!b) return;
+  const k = b.dataset.k;
+  if(!k) toolCarSel = [];
+  else if(toolCarSel.includes(k)) toolCarSel = toolCarSel.filter(x=>x!==k);
+  else toolCarSel = [...toolCarSel, k];
+  // picking every car by hand is the same as "all cars"
+  if(toolCarSel.length===CAR_KEYS.length) toolCarSel = [];
+  renderToolCars();
+});
+$('saveTool').onclick = async ()=>{
+  const name = $('toolName').value.trim();
+  if(!name){ toast("Give the tool a name first"); return; }
+  const wasEdit = !!editToolId;
+  await store.saveTool({id:editToolId, name, cost:$('toolCost').value, date:$('toolDate').value || todayISO(), notes:$('toolNotes').value.trim(), cars:toolCarSel});
+  closeToolForm();
+  toast(wasEdit ? "Tool updated" : "Tool added");
+};
+$('toolList').addEventListener('click', async e=>{
+  const ed = e.target.closest('button.edit'), del = e.target.closest('button.del');
+  if(ed) openToolForm(ed.dataset.id);
+  else if(del){
+    const t = toolById(del.dataset.id); if(!t) return;
+    if(confirm("Delete \""+t.name+"\"? It's removed from your spending and from the services that list it.")){
+      if(editToolId===t.id) closeToolForm();
+      formTools.delete(t.id);
+      await store.deleteTool(t.id);
+      toast("Tool deleted");
+    }
   }
 });
 
@@ -769,6 +899,9 @@ $('exportCsv').onclick = ()=>{
       rows.push([CARS[id].name,l.date,l.item,l.mileage,svc||"",pt||"",(svc+pt)||"",l.type,partsTxt,(l.files||[]).length,l.notes].map(q).join(","));
     });
   });
+  view.tools.forEach(t=>{
+    rows.push([("Shared tool ("+toolCarsLabel(t)+")"),t.date,t.name,"","",Number(t.cost)||"",Number(t.cost)||"","Tool","","",t.notes].map(q).join(","));
+  });
   download("car-maintenance-log-"+todayISO()+".csv", rows.join("\n"), "text/csv");
   toast("Spreadsheet downloaded");
 };
@@ -793,7 +926,8 @@ $('importFile').addEventListener('change', e=>{
       if(d.active && CARS[d.active]) setActive(d.active);
       resetLogForm(); render();
       const problems = r.failed + r.missingFiles;
-      $('importText').textContent = "Imported "+r.entries+" entries, "+r.parts+" parts and "+r.receipts+" receipts"+(problems?". "+problems+" item"+(problems>1?"s":"")+" couldn't be imported (see the browser console).":".");
+      const got = [r.entries+" entries", r.parts+" parts", r.receipts+" receipts"].concat(r.tools?[r.tools+" shared tools"]:[]);
+      $('importText').textContent = "Imported "+got.slice(0,-1).join(", ")+" and "+got[got.length-1]+(problems?". "+problems+" item"+(problems>1?"s":"")+" couldn't be imported (see the browser console).":".");
       $('importBar').style.width = "100%";
       toast("Backup imported");
     }catch(err){

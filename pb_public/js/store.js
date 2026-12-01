@@ -20,13 +20,15 @@ const COL = {
   entries: CONFIG.collections.entries,
   parts: CONFIG.collections.parts,
   receipts: CONFIG.collections.receipts,
+  tools: CONFIG.collections.tools,
 };
-const PUSH_ORDER = ["cars", "entries", "parts", "receipts"]; // parents before children
+const PUSH_ORDER = ["cars", "tools", "entries", "parts", "receipts"]; // parents before children
 
 // Fields sent to the server for each store.
 const FIELDS = {
   cars: ["key", "title", "mileage", "mileage_date", "notes", "client_updated"],
-  entries: ["car", "date", "item", "mileage", "cost", "type", "notes", "deleted", "client_updated"],
+  tools: ["name", "cost", "date", "cars", "notes", "deleted", "client_updated"],
+  entries: ["car", "date", "item", "mileage", "cost", "type", "notes", "tools", "deleted", "client_updated"],
   parts: ["entry", "name", "cost", "date", "sort", "entry_rev", "client_updated"],
   receipts: ["entry", "name", "type", "entry_rev", "client_updated"],
 };
@@ -45,7 +47,7 @@ export class Store {
   constructor() {
     this.pb = new PocketBaseClient(CONFIG.apiBase, CONFIG.collections.users);
     this.cache = new Cache(CONFIG.cacheDbName);
-    this.data = { cars: new Map(), entries: new Map(), parts: new Map(), receipts: new Map() };
+    this.data = { cars: new Map(), tools: new Map(), entries: new Map(), parts: new Map(), receipts: new Map() };
     this.outbox = new Map();
     this.status = { state: "idle", lastSync: null, error: "", needsLogin: !this.pb.hasToken(), rejected: 0 };
     this._listeners = new Set();
@@ -105,6 +107,22 @@ export class Store {
         log: [],
       };
     });
+    // Shared tools. cars: [] means every car, including ones added later.
+    const tools = [];
+    const toolIds = new Set();
+    this.data.tools.forEach(t => {
+      if (t.deleted) return;
+      const keys = (t.cars || []).map(id => keyOfCar[id]).filter(Boolean);
+      const allCars = !(t.cars || []).length;
+      tools.push({
+        id: t.id, name: t.name || "Tool", cost: t.cost > 0 ? t.cost : "", date: t.date || "",
+        notes: t.notes || "", allCars, cars: allCars ? CAR_KEYS.slice() : keys,
+        client_updated: t.client_updated || 0,
+      });
+      toolIds.add(t.id);
+    });
+    tools.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.name.localeCompare(b.name));
+
     const partsBy = new Map(), recBy = new Map();
     const add = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
     this.data.parts.forEach(p => add(partsBy, p.entry, p));
@@ -122,6 +140,7 @@ export class Store {
         cost: e.cost > 0 ? e.cost : "",
         type: e.type || "DIY",
         notes: e.notes || "",
+        tools: (e.tools || []).filter(id => toolIds.has(id)),
         parts: (partsBy.get(e.id) || []).filter(p => (p.entry_rev || 0) === rev)
           .sort((a, b) => (a.sort || 0) - (b.sort || 0))
           .map(p => ({ id: p.id, name: p.name || "", cost: p.cost > 0 ? p.cost : "", date: p.date || "" })),
@@ -130,7 +149,7 @@ export class Store {
           .map(r => ({ id: r.id, name: r.name || "receipt", type: r.type || "" })),
       });
     });
-    return { cars };
+    return { cars, tools };
   }
 
   // ---------- local writes ----------
@@ -181,6 +200,7 @@ export class Store {
       id, car: carRec.id, date: input.date, item: input.item,
       mileage: Math.round(num(input.mileage)), cost: num(input.cost),
       type: input.type === "Shop" ? "Shop" : "DIY", notes: input.notes || "",
+      tools: (input.tools || []).filter(id => this.data.tools.has(id)),
       deleted: false, client_updated: ts,
     });
     const changes = [{ store: "entries", rec: entry, isNew }];
@@ -220,6 +240,25 @@ export class Store {
     }
     await this._commit(changes, blobPuts, blobDels);
     return id;
+  }
+
+  // input: {id?, name, cost, date, notes, cars: [carKey...] (empty = all cars)}
+  async saveTool(input) {
+    const id = input.id || newRecordId();
+    const existing = this.data.tools.get(id);
+    const rec = Object.assign({}, existing || {}, {
+      id, name: input.name, cost: num(input.cost), date: input.date || "",
+      notes: input.notes || "",
+      cars: (input.cars || []).map(k => this.carRecord(k).id),
+      deleted: false, client_updated: this.now(),
+    });
+    await this._commit([{ store: "tools", rec, isNew: !existing }]);
+    return id;
+  }
+  async deleteTool(id) {
+    const t = this.data.tools.get(id);
+    if (!t) return;
+    await this._commit([{ store: "tools", rec: Object.assign({}, t, { deleted: true, client_updated: this.now() }) }]);
   }
 
   async deleteEntry(id) {
@@ -278,7 +317,7 @@ export class Store {
   }
   async logout() {
     this.pb.logout();
-    this.data = { cars: new Map(), entries: new Map(), parts: new Map(), receipts: new Map() };
+    this.data = { cars: new Map(), tools: new Map(), entries: new Map(), parts: new Map(), receipts: new Map() };
     this.outbox = new Map();
     try { await this.cache.clearAll(); } catch (e) {}
     this.status.lastSync = null;

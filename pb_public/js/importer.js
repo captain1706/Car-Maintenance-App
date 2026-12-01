@@ -1,8 +1,10 @@
 // Backup import (one-time move from the old on-device app) and export.
 // Backup format version 3:
 //   {app, version: 3, exported, active, cars: {jetta: {status, notes, log: [...]}, rav4: {...}},
-//    files: {<fileId>: {name, type, data: "data:<mime>;base64,..."}}}
-// Log entries reference receipts with files: [{id, name, type}].
+//    files: {<fileId>: {name, type, data: "data:<mime>;base64,..."}},
+//    tools: [{id, name, cost, date, notes, cars: ["jetta", ...] (empty = all cars)}]}   (optional)
+// Log entries reference receipts with files: [{id, name, type}] and shared
+// tools with tools: [<tool id>, ...]. Older backups without "tools" import fine.
 
 import { CONFIG } from "./config.js";
 import { CARS, CAR_KEYS } from "./cars.js";
@@ -70,6 +72,10 @@ export async function importBackup(store, d, onProgress) {
   }
   for (const p of store.data.parts.values()) await retry(() => pb.remove(COL.parts, p.id)).catch(e => { if (e.status !== 404) throw e; });
   for (const r of store.data.receipts.values()) await retry(() => pb.remove(COL.receipts, r.id)).catch(e => { if (e.status !== 404) throw e; });
+  for (const t of store.data.tools.values()) {
+    if (t.deleted) continue;
+    await retry(() => pb.update(COL.tools, t.id, { deleted: true, client_updated: ts }));
+  }
 
   // 2. Odometer and notes.
   for (const key of CAR_KEYS) {
@@ -87,7 +93,25 @@ export async function importBackup(store, d, onProgress) {
     catch (e) { if (e.status === 404) await retry(() => pb.create(COL.cars, Object.assign({ id: car.id }, data))); else throw e; }
   }
 
-  // 3. Log entries with their parts and receipts.
+  // 3. Shared tools (bought once, used on several cars).
+  const toolIdMap = {};
+  result.tools = 0;
+  for (const t of (Array.isArray(d.tools) ? d.tools : [])) {
+    const id = newRecordId();
+    try {
+      await retry(() => pb.create(COL.tools, {
+        id, name: str(t.name || "Tool", 200), cost: num(t.cost),
+        date: DATE_RE.test(t.date || "") ? t.date : "",
+        notes: str(t.notes, 5000),
+        cars: (Array.isArray(t.cars) ? t.cars : []).filter(k => CARS[k]).map(k => store.carRecord(k).id),
+        deleted: false, client_updated: ts,
+      }));
+      if (t.id) toolIdMap[t.id] = id;
+      result.tools++;
+    } catch (err) { console.warn("Tool import failed", t, err); result.failed++; }
+  }
+
+  // 4. Log entries with their parts and receipts.
   const total = CAR_KEYS.reduce((n, k) => n + d.cars[k].log.length, 0);
   let done = 0;
   for (const key of CAR_KEYS) {
@@ -103,6 +127,7 @@ export async function importBackup(store, d, onProgress) {
           cost: num(e.cost),
           type: /shop/i.test(e.type || "") ? "Shop" : "DIY",
           notes: str(e.notes, 10000),
+          tools: (Array.isArray(e.tools) ? e.tools : []).map(x => toolIdMap[x]).filter(Boolean),
           deleted: false,
           client_updated: ts,
         }));
@@ -174,11 +199,12 @@ export async function buildBackup(store, active) {
       notes: c.notes,
       log: c.log.map(e => ({
         date: e.date, item: e.item, mileage: e.mileage, cost: e.cost === "" ? "" : String(e.cost),
-        type: e.type, notes: e.notes,
+        type: e.type, notes: e.notes, tools: e.tools,
         parts: e.parts.map(p => ({ name: p.name, cost: p.cost, date: p.date })),
         files: e.files.map(f => ({ id: f.id, name: f.name, type: f.type })),
       })),
     };
   });
-  return { payload: { app: "car-maintenance-tracker", version: 3, exported: new Date().toISOString(), active, cars, files }, missing };
+  const tools = view.tools.map(t => ({ id: t.id, name: t.name, cost: t.cost, date: t.date, notes: t.notes, cars: t.allCars ? [] : t.cars }));
+  return { payload: { app: "car-maintenance-tracker", version: 3, exported: new Date().toISOString(), active, cars, files, tools }, missing };
 }

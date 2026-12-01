@@ -40,6 +40,7 @@ All collections start with `car_`:
 | `car_cars` | One record per car: odometer, odometer date, notes. The schedules, colors and labels ship with the app in `js/cars.js`. |
 | `car_log_entries` | Service entries: date, item, mileage, service cost, DIY or shop, notes. |
 | `car_parts` | Parts and supplies bought for an entry. |
+| `car_tools` | Shared tools and equipment (floor jack, torque wrench...). Bought once, for all cars or chosen cars. Log entries list the tools they used without adding cost. In Costs, "Both cars" counts a tool once; a single car shows its share (price ÷ number of cars it's for). |
 | `car_receipts` | Receipt photos and PDFs. These are protected files that need a short-lived token, so a copied link stops working within minutes. |
 
 Only `car_users` accounts can read or write the car data. Superusers (the dashboard) can see everything.
