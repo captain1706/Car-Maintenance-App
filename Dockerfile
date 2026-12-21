@@ -41,6 +41,8 @@ COPY --from=download /tmp/pb/pocketbase /pb/pocketbase
 COPY pb_migrations /pb/pb_migrations
 # The PWA, served by PocketBase at /
 COPY pb_public /pb/pb_public
+# Small server hooks (e.g. no stale app files after an update)
+COPY pb_hooks /pb/pb_hooks
 
 USER pb
 WORKDIR /pb
@@ -51,4 +53,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8090/api/health || exit 1
 
 ENTRYPOINT ["/pb/pocketbase"]
-CMD ["serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--migrationsDir=/pb/pb_migrations", "--publicDir=/pb/pb_public"]
+CMD ["serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--migrationsDir=/pb/pb_migrations", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks"]
