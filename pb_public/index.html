@@ -208,7 +208,12 @@
     </div>
     <div class="card">
       <h2>Import a backup</h2>
-      <p>Moving from the old on-phone version? Choose the backup file you downloaded from it. This replaces everything on the server, for both cars and for everyone signed in. You only need to do this once.</p>
+      <p>Choose a backup file (.json) from this app or the old on-phone version. First pick what should happen to the data that's already here:</p>
+      <div class="pillbar" id="importMode">
+        <button class="pill" data-v="add" type="button">Add to what's already there</button>
+        <button class="pill" data-v="replace" type="button">Replace everything</button>
+      </div>
+      <p class="small" id="importModeHint"></p>
       <input type="file" id="importFile" accept=".json,application/json">
       <div id="importProgress" class="hidden"><p id="importText" style="margin:0 0 6px;"></p><div class="progress"><i id="importBar"></i></div></div>
     </div>

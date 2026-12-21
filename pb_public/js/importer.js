@@ -44,19 +44,28 @@ function blobToDataUrl(b) {
 }
 
 // Returns a short summary, or throws Error("...") if the file isn't a usable backup.
-export function inspectBackup(d) {
+// mode "replace" needs every car in the file; mode "add" accepts a file with
+// only some cars (for example history typed up for one car).
+function logOf(d, k) { return d.cars && d.cars[k] && Array.isArray(d.cars[k].log) ? d.cars[k].log : []; }
+export function inspectBackup(d, mode = "replace") {
   const cars = d && d.cars;
-  if (!cars || CAR_KEYS.some(k => !cars[k] || !Array.isArray(cars[k].log))) throw new Error("That file isn't a valid backup");
+  const ok = mode === "add"
+    ? !!cars && CAR_KEYS.some(k => cars[k] && Array.isArray(cars[k].log))
+    : !!cars && CAR_KEYS.every(k => cars[k] && Array.isArray(cars[k].log));
+  if (!ok) throw new Error("That file isn't a valid backup");
   if (d.version !== undefined && Number(d.version) > 3) throw new Error("This backup is from a newer version of the app");
-  const entries = CAR_KEYS.reduce((n, k) => n + cars[k].log.length, 0);
+  const entries = CAR_KEYS.reduce((n, k) => n + logOf(d, k).length, 0);
   const files = d.files ? Object.keys(d.files).length : 0;
   return { entries, files };
 }
 
-// Replaces everything on the server with the backup. Needs a connection.
-// onProgress(done, total) is called after each log entry.
-export async function importBackup(store, d, onProgress) {
-  inspectBackup(d);
+// mode "replace": replaces everything on the server with the backup.
+// mode "add": keeps what's there and adds the file's entries and tools; the
+//   odometer only moves forward and car notes are left alone.
+// Needs a connection. onProgress(done, total) is called after each log entry.
+export async function importBackup(store, d, onProgress, mode = "replace") {
+  const adding = mode === "add";
+  inspectBackup(d, mode);
   const pb = store.pb;
   await store.sync();
   if (store.status.state !== "ok") throw new Error("Connect to the server first (import needs to be online)");
@@ -66,19 +75,20 @@ export async function importBackup(store, d, onProgress) {
   const result = { entries: 0, parts: 0, receipts: 0, failed: 0, missingFiles: 0 };
 
   // 1. Remove what's there now (entries are soft-deleted so other devices see it).
-  for (const e of store.data.entries.values()) {
+  if (!adding) for (const e of store.data.entries.values()) {
     if (e.deleted) continue;
     await retry(() => pb.update(COL.entries, e.id, { deleted: true, client_updated: ts }));
   }
-  for (const p of store.data.parts.values()) await retry(() => pb.remove(COL.parts, p.id)).catch(e => { if (e.status !== 404) throw e; });
-  for (const r of store.data.receipts.values()) await retry(() => pb.remove(COL.receipts, r.id)).catch(e => { if (e.status !== 404) throw e; });
-  for (const t of store.data.tools.values()) {
+  if (!adding) for (const p of store.data.parts.values()) await retry(() => pb.remove(COL.parts, p.id)).catch(e => { if (e.status !== 404) throw e; });
+  if (!adding) for (const r of store.data.receipts.values()) await retry(() => pb.remove(COL.receipts, r.id)).catch(e => { if (e.status !== 404) throw e; });
+  if (!adding) for (const t of store.data.tools.values()) {
     if (t.deleted) continue;
     await retry(() => pb.update(COL.tools, t.id, { deleted: true, client_updated: ts }));
   }
 
   // 2. Odometer and notes.
   for (const key of CAR_KEYS) {
+    if (adding) { await raiseOdometer(store, key, d); continue; }
     const src = d.cars[key];
     const car = store.carRecord(key);
     const st = src.status || {};
@@ -112,11 +122,11 @@ export async function importBackup(store, d, onProgress) {
   }
 
   // 4. Log entries with their parts and receipts.
-  const total = CAR_KEYS.reduce((n, k) => n + d.cars[k].log.length, 0);
+  const total = CAR_KEYS.reduce((n, k) => n + logOf(d, k).length, 0);
   let done = 0;
   for (const key of CAR_KEYS) {
     const carId = store.carRecord(key).id;
-    for (const e of d.cars[key].log) {
+    for (const e of logOf(d, key)) {
       const id = newRecordId();
       try {
         await retry(() => pb.create(COL.entries, {
@@ -172,6 +182,22 @@ export async function importBackup(store, d, onProgress) {
 
   await store.sync();
   return result;
+}
+
+// "Add" mode: move the odometer forward if the file has a higher reading
+// (from the car's status or any entry), never backward.
+async function raiseOdometer(store, key, d) {
+  const car = store.carRecord(key);
+  let best = { mileage: Math.round(num(car.mileage)), date: car.mileage_date || "" };
+  const st = (d.cars[key] && d.cars[key].status) || {};
+  const cands = [{ mileage: st.mileage, date: st.date }].concat(logOf(d, key).map(e => ({ mileage: e.mileage, date: e.date })));
+  let changed = false;
+  cands.forEach(c => {
+    const m = Math.round(num(c.mileage));
+    if (m > best.mileage) { best = { mileage: m, date: DATE_RE.test(c.date || "") ? c.date : today() }; changed = true; }
+  });
+  if (!changed) return;
+  await retry(() => store.pb.update(COL.cars, car.id, { mileage: best.mileage, mileage_date: best.date, client_updated: store.now() }));
 }
 
 // Builds a version 3 backup (same format as the old app) from the synced data.
