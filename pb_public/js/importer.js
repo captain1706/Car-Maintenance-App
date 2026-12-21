@@ -16,6 +16,7 @@ const COL = CONFIG.collections;
 function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function num(v) { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
 function str(v, max) { return String(v == null ? "" : v).slice(0, max); }
+function norm(s) { return String(s || "").trim().toLowerCase().replace(/\s+/g, " "); }
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 async function retry(fn) {
@@ -104,35 +105,56 @@ export async function importBackup(store, d, onProgress, mode = "replace") {
   }
 
   // 3. Shared tools (bought once, used on several cars).
+  // In "add" mode, a tool with the same name as one already in the app (or
+  // earlier in the file) overwrites it instead of being added twice.
   const toolIdMap = {};
-  result.tools = 0;
+  const toolByName = new Map();
+  if (adding) for (const t of store.data.tools.values()) if (!t.deleted) toolByName.set(norm(t.name), t.id);
+  result.tools = 0; result.updated = 0;
   for (const t of (Array.isArray(d.tools) ? d.tools : [])) {
-    const id = newRecordId();
+    const nk = norm(t.name || "Tool");
+    const existing = adding ? toolByName.get(nk) : undefined;
+    const id = existing || newRecordId();
     try {
-      await retry(() => pb.create(COL.tools, {
-        id, name: str(t.name || "Tool", 200), cost: num(t.cost),
+      await retry(() => (existing ? (b => pb.update(COL.tools, id, b)) : (b => pb.create(COL.tools, Object.assign({ id }, b))))({
+        name: str(t.name || "Tool", 200), cost: num(t.cost),
         date: DATE_RE.test(t.date || "") ? t.date : "",
         notes: str(t.notes, 5000),
         cars: (Array.isArray(t.cars) ? t.cars : []).filter(k => CARS[k]).map(k => store.carRecord(k).id),
         deleted: false, client_updated: ts,
       }));
       if (t.id) toolIdMap[t.id] = id;
-      result.tools++;
+      toolByName.set(nk, id);
+      if (existing) result.updated++; else result.tools++;
     } catch (err) { console.warn("Tool import failed", t, err); result.failed++; }
   }
 
   // 4. Log entries with their parts and receipts.
   const total = CAR_KEYS.reduce((n, k) => n + logOf(d, k).length, 0);
   let done = 0;
+  // In "add" mode, an entry for the same car, date and service as one already
+  // in the app (or earlier in the file) overwrites it instead of duplicating it.
+  const entryByKey = new Map();
+  const entryKey = (carId, date, item) => carId + "|" + date + "|" + norm(item);
+  if (adding) for (const e of store.data.entries.values()) if (!e.deleted) entryByKey.set(entryKey(e.car, e.date, e.item), e.id);
   for (const key of CAR_KEYS) {
     const carId = store.carRecord(key).id;
     for (const e of logOf(d, key)) {
-      const id = newRecordId();
+      const date = DATE_RE.test(e.date || "") ? e.date : today();
+      const item = str(e.item || "Service", 200);
+      const ek = entryKey(carId, date, item);
+      const existing = adding ? entryByKey.get(ek) : undefined;
+      const id = existing || newRecordId();
       try {
-        await retry(() => pb.create(COL.entries, {
-          id, car: carId,
-          date: DATE_RE.test(e.date || "") ? e.date : today(),
-          item: str(e.item || "Service", 200),
+        if (existing) {
+          // Its old parts and receipts are replaced by the file's.
+          for (const p of store.data.parts.values()) if (p.entry === id) await retry(() => pb.remove(COL.parts, p.id)).catch(x => { if (x.status !== 404) throw x; });
+          for (const r of store.data.receipts.values()) if (r.entry === id) await retry(() => pb.remove(COL.receipts, r.id)).catch(x => { if (x.status !== 404) throw x; });
+        }
+        await retry(() => (existing ? (b => pb.update(COL.entries, id, b)) : (b => pb.create(COL.entries, Object.assign({ id }, b))))({
+          car: carId,
+          date,
+          item,
           mileage: Math.round(num(e.mileage)),
           cost: num(e.cost),
           type: /shop/i.test(e.type || "") ? "Shop" : "DIY",
@@ -141,7 +163,8 @@ export async function importBackup(store, d, onProgress, mode = "replace") {
           deleted: false,
           client_updated: ts,
         }));
-        result.entries++;
+        entryByKey.set(ek, id);
+        if (existing) result.updated++; else result.entries++;
       } catch (err) {
         console.warn("Entry import failed", e, err);
         result.failed++;
