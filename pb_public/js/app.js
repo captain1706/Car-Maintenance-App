@@ -905,15 +905,29 @@ $('exportCsv').onclick = ()=>{
   download("car-maintenance-log-"+todayISO()+".csv", rows.join("\n"), "text/csv");
   toast("Spreadsheet downloaded");
 };
+let importMode = "add";
+function renderImportMode(){
+  setPills('importMode', importMode);
+  $('importModeHint').textContent = importMode==="add"
+    ? "Keeps everything in the app and adds the file's entries and tools. The odometer only moves forward."
+    : "Deletes everything in the app for both cars and for everyone signed in, then loads the file. Use this for a full restore.";
+}
+$('importMode').addEventListener('click', e=>{ const b = e.target.closest('.pill'); if(!b) return; importMode = b.dataset.v; renderImportMode(); });
+renderImportMode();
 $('importFile').addEventListener('change', e=>{
   const f = e.target.files[0]; if(!f) return;
   const input = e.target;
   const reader = new FileReader();
   reader.onload = async ()=>{
     let d, info;
-    try{ d = JSON.parse(reader.result); info = inspectBackup(d); }
+    const mode = importMode;
+    try{ d = JSON.parse(reader.result); info = inspectBackup(d, mode); }
     catch(err){ toast(err instanceof SyntaxError ? "That file isn't a valid backup" : err.message); input.value = ""; return; }
-    if(!confirm("Replace everything on the server with this backup ("+info.entries+" log entries"+(info.files?", "+info.files+" receipts":"")+")? Both of you will see the imported data.")){ input.value = ""; return; }
+    const what = info.entries+" log entries"+(info.files?", "+info.files+" receipts":"");
+    const question = mode==="add"
+      ? "Add "+what+" from this file to the app? Nothing already in the app is deleted."
+      : "Replace everything on the server with this backup ("+what+")? Both of you will see the imported data.";
+    if(!confirm(question)){ input.value = ""; return; }
     input.disabled = true;
     $('importProgress').classList.remove('hidden');
     $('importText').textContent = "Importing...";
@@ -922,8 +936,8 @@ $('importFile').addEventListener('change', e=>{
       const r = await importBackup(store, d, (done,total)=>{
         $('importText').textContent = "Importing "+done+" of "+total+" entries...";
         $('importBar').style.width = Math.round(done/Math.max(1,total)*100)+"%";
-      });
-      if(d.active && CARS[d.active]) setActive(d.active);
+      }, mode);
+      if(mode==="replace" && d.active && CARS[d.active]) setActive(d.active);
       resetLogForm(); render();
       const problems = r.failed + r.missingFiles;
       const got = [r.entries+" entries", r.parts+" parts", r.receipts+" receipts"].concat(r.tools?[r.tools+" shared tools"]:[]);
@@ -932,7 +946,7 @@ $('importFile').addEventListener('change', e=>{
       toast("Backup imported");
     }catch(err){
       console.error(err);
-      $('importText').textContent = "Import stopped: "+(err.message||err)+". You can run it again; it replaces everything each time.";
+      $('importText').textContent = "Import stopped: "+(err.message||err)+(mode==="add" ? ". Some entries may already have been added; check the Log before running it again." : ". You can run it again; it replaces everything each time.");
       toast("Import didn't finish");
     }finally{ input.disabled = false; input.value = ""; }
   };

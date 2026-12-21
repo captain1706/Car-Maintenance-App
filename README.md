@@ -163,8 +163,8 @@ Using the same emails as in Cloudflare Access is easiest, but nothing requires i
 ### 7. Restore your backup (one time)
 
 1. In the **old** app on your phone, open **Settings → Download backup (.json)**. This is the version 3 file, with receipts included as data URLs.
-2. Open `https://cars.patelvault.com`, sign in, and go to **Settings → Import a backup**. Choose the file and confirm.
-3. Wait for "Imported N entries, N parts and N receipts". Import replaces everything on the server, so if something goes wrong you can safely run it again.
+2. Open `https://cars.patelvault.com`, sign in, and go to **Settings → Import a backup**. Pick **Replace everything** for a full restore (or **Add to what's already there** to add extra history without deleting anything), then choose the file and confirm.
+3. Wait for "Imported N entries, N parts and N receipts". In **Replace everything** mode, if something goes wrong you can safely run it again. In **Add** mode, running it twice adds the entries twice.
 4. Install the app: **Add to Home Screen** on iPhone, **Install app** on Android or desktop Chrome. On your wife's phone, just sign in. Her data comes down automatically.
 
 The old app stored its data on a different web address, so it stays where it was. Delete it once you've checked that everything came across.
